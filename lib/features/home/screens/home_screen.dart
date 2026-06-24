@@ -80,6 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _locate() async {
     await ref.read(locationProvider.notifier).detect();
+    if (!mounted) return;
     final location = ref.read(locationProvider).valueOrNull;
     final settings = ref.read(settingsProvider).valueOrNull;
     if (location != null && settings != null) {

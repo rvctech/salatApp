@@ -64,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
           // Calculation method
           _sectionLabel(AppStrings.calculationMethod),
           const SizedBox(height: 8),
-          _methodDropdown(ref, settings),
+          _methodDropdown(context, ref, settings),
           const SizedBox(height: 24),
 
           // Asr calculation
@@ -76,7 +76,7 @@ class SettingsScreen extends ConsumerWidget {
               (value: 0, label: AppStrings.standardShafi),
               (value: 1, label: AppStrings.hanafi),
             ],
-            onChanged: (v) => _updateSettings(ref, settings.copyWith(school: v)),
+            onChanged: (v) => _updateSettings(context, ref, settings.copyWith(school: v)),
           ),
           const SizedBox(height: 24),
 
@@ -90,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
               (value: '24', label: AppStrings.hour24),
             ],
             onChanged: (v) =>
-                _updateSettings(ref, settings.copyWith(h12: v == '12')),
+                _updateSettings(context, ref, settings.copyWith(h12: v == '12')),
           ),
           const SizedBox(height: 24),
 
@@ -127,7 +127,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _methodDropdown(WidgetRef ref, AppSettings settings) {
+  Widget _methodDropdown(BuildContext context, WidgetRef ref, AppSettings settings) {
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.white10),
@@ -149,7 +149,7 @@ class SettingsScreen extends ConsumerWidget {
           }).toList(),
           onChanged: (v) {
             if (v != null) {
-              _updateSettings(ref, settings.copyWith(method: v));
+              _updateSettings(context, ref, settings.copyWith(method: v));
             }
           },
         ),
@@ -158,9 +158,9 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _updateSettings(
-      WidgetRef ref, AppSettings newSettings) async {
+      BuildContext context, WidgetRef ref, AppSettings newSettings) async {
     await ref.read(settingsProvider.notifier).update(newSettings);
-    // Re-fetch prayer times with new settings
+    if (!context.mounted) return;
     final location = ref.read(locationProvider).valueOrNull;
     if (location != null) {
       ref.read(prayerProvider.notifier).fetch(

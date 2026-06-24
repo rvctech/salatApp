@@ -29,6 +29,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _onSelect(LocationInfo loc) async {
     await ref.read(locationProvider.notifier).selectPlace(loc);
+    if (!mounted) return;
     final settings = ref.read(settingsProvider).valueOrNull;
     if (settings != null) {
       ref.read(prayerProvider.notifier).fetch(
@@ -41,6 +42,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _onUseLocation() async {
     await ref.read(locationProvider.notifier).detect();
+    if (!mounted) return;
     final location = ref.read(locationProvider).valueOrNull;
     final settings = ref.read(settingsProvider).valueOrNull;
     if (location != null && settings != null) {
