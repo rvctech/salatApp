@@ -16,7 +16,12 @@ int _hijriMonthLength(int month, int year) {
 }
 
 int _hijriToDays(int day, int month, int year) {
-  int days = (year - 1) * 354 + ((year - 1) ~/ 30) * 11;
+  const cycleDays = 19 * 354 + 11 * 355;
+  int cycles = (year - 1) ~/ 30;
+  int days = cycles * cycleDays;
+  for (int y = 1; y <= (year - 1) % 30; y++) {
+    days += _isHijriLeapYear(y) ? 355 : 354;
+  }
   for (int m = 1; m < month; m++) {
     days += _hijriMonthLength(m, year);
   }
