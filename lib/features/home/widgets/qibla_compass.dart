@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class _QiblaCompassState extends State<QiblaCompass> {
   double? _heading;
   bool _active = false;
   String? _status;
+  StreamSubscription? _compassSub;
 
   double get bearing => qiblaBearing(widget.lat, widget.lon);
   int get distance => haversineKm(
@@ -30,8 +32,30 @@ class _QiblaCompassState extends State<QiblaCompass> {
         kaaba.lon,
       );
 
+  String get _cardinal {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return dirs[(bearing / 45).round() % 8];
+  }
+
+  bool get _facingQibla {
+    if (!_active || _heading == null) return false;
+    final diff = (bearing - _heading! + 540) % 360 - 180;
+    return diff.abs() < 10;
+  }
+
+  String get _turnHint {
+    if (!_active || _heading == null) return '';
+    final diff = (bearing - _heading! + 540) % 360 - 180;
+    final abs = diff.abs();
+    final dir = diff > 0 ? 'left' : 'right';
+    if (abs < 10) return 'Facing Qibla!';
+    return 'Rotate $abs° $dir';
+  }
+
   void _toggleCompass() async {
     if (_active) {
+      _compassSub?.cancel();
+      _compassSub = null;
       setState(() {
         _active = false;
         _heading = null;
@@ -41,7 +65,8 @@ class _QiblaCompassState extends State<QiblaCompass> {
     }
 
     try {
-      FlutterCompass.events!.listen((event) {
+      _compassSub = FlutterCompass.events!.listen((event) {
+        if (!mounted) return;
         if (event.heading != null) {
           setState(() => _heading = event.heading);
         }
@@ -53,6 +78,12 @@ class _QiblaCompassState extends State<QiblaCompass> {
     } catch (e) {
       setState(() => _status = 'Unable to read the compass.');
     }
+  }
+
+  @override
+  void dispose() {
+    _compassSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -180,20 +211,59 @@ class _QiblaCompassState extends State<QiblaCompass> {
                       flex: 3,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            '${bearing.round()}\u00B0',
-                            style: const TextStyle(
-                              fontSize: 48,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.gold,
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: _active && _heading != null
+                                  ? (_facingQibla
+                                      ? AppColors.qiblaCorrect
+                                      : AppColors.qiblaWrong)
+                                  : AppColors.gold25,
+                              border: Border.all(
+                                color: _active && _heading != null
+                                    ? (_facingQibla
+                                        ? AppColors.qiblaCorrect
+                                        : AppColors.qiblaWrong)
+                                    : AppColors.gold25,
+                              ),
+                              boxShadow: _active && _heading != null && _facingQibla
+                                  ? [
+                                      BoxShadow(
+                                        color: AppColors.qiblaCorrect
+                                            .withValues(alpha: 0.4),
+                                        blurRadius: 20,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Center(
+                              child: AppIcons.kaaba(size: 32),
                             ),
                           ),
+                          const SizedBox(height: 8),
                           Text(
-                            '${AppStrings.fromNorth}${_active && _heading != null ? ' \u00B7 ${AppStrings.live}' : ''}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.cream55,
+                            _active && _heading != null
+                                ? (_facingQibla ? 'Qibla found' : _turnHint)
+                                : '$_cardinal \u00B7 ${AppStrings.fromNorth}',
+                            style: TextStyle(
+                              fontSize: _active && _heading != null
+                                  ? (_facingQibla ? 14 : 13)
+                                  : 13,
+                              fontWeight: _active &&
+                                      _heading != null &&
+                                      _facingQibla
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                              color: _active && _heading != null
+                                  ? (_facingQibla
+                                      ? AppColors.qiblaCorrect
+                                      : AppColors.cream70)
+                                  : AppColors.cream55,
                             ),
                           ),
                           const SizedBox(height: 16),

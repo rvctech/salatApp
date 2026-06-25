@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/hijri_utils.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../../data/models/location_info.dart';
 import '../../../data/models/prayer_data.dart';
@@ -13,11 +14,13 @@ import '../providers/clock_provider.dart';
 class LocationBar extends ConsumerWidget {
   final LocationInfo location;
   final PrayerData data;
+  final int hijriOffset;
 
   const LocationBar({
     super.key,
     required this.location,
     required this.data,
+    this.hijriOffset = 0,
   });
 
   @override
@@ -106,7 +109,12 @@ class LocationBar extends ConsumerWidget {
                       child: InfoTile(
                         icon: AppIcons.sparkle(size: 16),
                         label: AppStrings.hijriDate,
-                        value: data.hijri,
+                        value: adjustedHijri(
+                          data.hijriDay,
+                          data.hijriMonthEn,
+                          data.hijriYear,
+                          hijriOffset,
+                        ),
                         gold: true,
                       ),
                     ),

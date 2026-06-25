@@ -27,30 +27,32 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  void _onSelect(LocationInfo loc) async {
+  Future<void> _onSelect(LocationInfo loc) async {
     await ref.read(locationProvider.notifier).selectPlace(loc);
     if (!mounted) return;
+
     final settings = ref.read(settingsProvider).valueOrNull;
     if (settings != null) {
-      ref.read(prayerProvider.notifier).fetch(
-            location: loc,
-            settings: settings,
-          );
+      await ref
+          .read(prayerProvider.notifier)
+          .fetch(location: loc, settings: settings);
     }
+
     if (mounted) Navigator.of(context).pop();
   }
 
-  void _onUseLocation() async {
+  Future<void> _onUseLocation() async {
     await ref.read(locationProvider.notifier).detect();
     if (!mounted) return;
+
     final location = ref.read(locationProvider).valueOrNull;
     final settings = ref.read(settingsProvider).valueOrNull;
     if (location != null && settings != null) {
-      ref.read(prayerProvider.notifier).fetch(
-            location: location,
-            settings: settings,
-          );
+      await ref
+          .read(prayerProvider.notifier)
+          .fetch(location: location, settings: settings);
     }
+
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -89,15 +91,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ref.read(searchProvider.notifier).search(v);
                   },
                   onSubmitted: (v) {
+                    _activeIndex = -1;
                     ref.read(searchProvider.notifier).search(v);
                   },
+
                   decoration: InputDecoration(
                     hintText: AppStrings.searchPlaceholder,
                     hintStyle: TextStyle(color: AppColors.cream35),
                     prefixIcon: Padding(
                       padding: const EdgeInsets.all(12),
                       child: AppIcons.search(
-                          size: 16, color: AppColors.cream40),
+                        size: 16,
+                        color: AppColors.cream40,
+                      ),
                     ),
                     filled: true,
                     fillColor: AppColors.white5,
@@ -237,15 +243,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               itemBuilder: (_, i) {
                 final (name, lat, lon) = cities[i];
                 return GestureDetector(
-                  onTap: () => _onSelect(LocationInfo(
-                    lat: lat,
-                    lon: lon,
-                    label: name,
-                    source: LocationSource.search,
-                  )),
+                  onTap: () => _onSelect(
+                    LocationInfo(
+                      lat: lat,
+                      lon: lon,
+                      label: name,
+                      source: LocationSource.search,
+                    ),
+                  ),
+
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.white8),
                       borderRadius: BorderRadius.circular(12),
@@ -253,8 +264,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                     child: Row(
                       children: [
-                        AppIcons.pin(
-                            size: 14, color: AppColors.gold80),
+                        AppIcons.pin(size: 14, color: AppColors.gold80),
                         const SizedBox(width: 8),
                         Text(
                           name,
@@ -284,13 +294,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         final it = items[i];
         final isActive = i == _activeIndex;
         return GestureDetector(
-          onTap: () => _onSelect(LocationInfo(
-            lat: it.lat,
-            lon: it.lon,
-            label: it.label,
-            sublabel: it.sublabel,
-            source: LocationSource.search,
-          )),
+          onTap: () {
+            setState(() {
+              _activeIndex = i;
+            });
+            _onSelect(
+              LocationInfo(
+                lat: it.lat,
+                lon: it.lon,
+                label: it.label,
+                sublabel: it.sublabel,
+                source: LocationSource.search,
+              ),
+            );
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             margin: const EdgeInsets.symmetric(vertical: 2),

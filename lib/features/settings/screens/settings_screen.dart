@@ -94,6 +94,12 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
 
+          // Hijri date adjustment
+          _sectionLabel('Hijri date adjustment'),
+          const SizedBox(height: 8),
+          _hijriAdjuster(context, ref, settings),
+          const SizedBox(height: 24),
+
           // Info
           Container(
             padding: const EdgeInsets.all(12),
@@ -152,6 +158,115 @@ class SettingsScreen extends ConsumerWidget {
               _updateSettings(context, ref, settings.copyWith(method: v));
             }
           },
+        ),
+      ),
+    );
+  }
+
+  Widget _hijriAdjuster(BuildContext context, WidgetRef ref, AppSettings settings) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.white10),
+        borderRadius: BorderRadius.circular(12),
+        color: AppColors.white5,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Adjust date',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.cream,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  settings.hijriOffset == 0
+                      ? 'No adjustment'
+                      : '${settings.hijriOffset > 0 ? '+' : ''}${settings.hijriOffset} day${settings.hijriOffset.abs() == 1 ? '' : 's'}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.cream50,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              _offsetButton(
+                Icons.remove,
+                () {
+                  if (settings.hijriOffset > -5) {
+                    _updateSettings(
+                      context,
+                      ref,
+                      settings.copyWith(hijriOffset: settings.hijriOffset - 1),
+                    );
+                  }
+                },
+                settings.hijriOffset <= -5,
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.white5,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.white10),
+                ),
+                child: Text(
+                  '${settings.hijriOffset}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.cream,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _offsetButton(
+                Icons.add,
+                () {
+                  if (settings.hijriOffset < 5) {
+                    _updateSettings(
+                      context,
+                      ref,
+                      settings.copyWith(hijriOffset: settings.hijriOffset + 1),
+                    );
+                  }
+                },
+                settings.hijriOffset >= 5,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _offsetButton(IconData icon, VoidCallback onTap, bool disabled) {
+    return GestureDetector(
+      onTap: disabled ? null : onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: disabled ? AppColors.white5 : AppColors.gold25,
+          border: Border.all(
+            color: disabled ? AppColors.white5 : AppColors.gold25,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: disabled ? AppColors.cream20 : AppColors.gold,
         ),
       ),
     );

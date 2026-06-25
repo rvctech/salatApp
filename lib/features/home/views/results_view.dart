@@ -8,6 +8,7 @@ import '../../../core/utils/prayer_status.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../../data/models/location_info.dart';
 import '../../../data/models/prayer_data.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../providers/clock_provider.dart';
 import '../widgets/location_bar.dart';
 import '../widgets/next_prayer_card.dart';
@@ -30,6 +31,9 @@ class ResultsView extends ConsumerWidget {
     final nowAsync = ref.watch(clockProvider);
     final now = nowAsync.valueOrNull ?? DateTime.now().millisecondsSinceEpoch;
     final nowMs = zonedNowMs(tz, now);
+
+    final settingsAsync = ref.watch(settingsProvider);
+    final hijriOffset = settingsAsync.valueOrNull?.hijriOffset ?? 0;
 
     final salahStatus = getStatus(salahOrder, data.timings, tz, nowMs);
     final prayerStatus = getStatus(prayerOrder, data.timings, tz, nowMs);
@@ -85,7 +89,7 @@ class ResultsView extends ConsumerWidget {
             ),
           ),
           // Location bar
-          LocationBar(location: location, data: data),
+          LocationBar(location: location, data: data, hijriOffset: hijriOffset),
           const SizedBox(height: 16),
           // Next prayer
           NextPrayerCard(

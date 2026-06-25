@@ -18,7 +18,7 @@ final locationProvider =
 class LocationNotifier extends StateNotifier<AsyncValue<LocationInfo?>> {
   final LocationRepository _repo;
 
-  LocationNotifier(this._repo) : super(const AsyncData(null)) {
+  LocationNotifier(this._repo) : super(const AsyncLoading()) {
     _init();
   }
 
@@ -26,6 +26,8 @@ class LocationNotifier extends StateNotifier<AsyncValue<LocationInfo?>> {
     final saved = await _repo.loadSaved();
     if (saved != null) {
       state = AsyncData(saved);
+    } else {
+      state = const AsyncData(null);
     }
   }
 
@@ -57,12 +59,37 @@ class LocationNotifier extends StateNotifier<AsyncValue<LocationInfo?>> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 30),
-        ),
-      );
+      // Try cached position first for instant result
+      Position? pos;
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) {
+        pos = last;
+        // Show immediately
+        final rev = await _repo.reverseGeocode(pos.latitude, pos.longitude);
+        final loc = LocationInfo(
+          lat: pos.latitude,
+          lon: pos.longitude,
+          label: rev.label,
+          sublabel: rev.sublabel,
+          source: LocationSource.geo,
+        );
+        await _repo.save(loc);
+        state = AsyncData(loc);
+      }
+
+      // Get fresh position in background (shorter timeout)
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+            timeLimit: Duration(seconds: 15),
+          ),
+        );
+      } catch (_) {
+        // Keep using last known if fresh fix fails
+        if (state.valueOrNull != null) return;
+        rethrow;
+      }
 
       final rev = await _repo.reverseGeocode(pos.latitude, pos.longitude);
       final loc = LocationInfo(
@@ -75,6 +102,8 @@ class LocationNotifier extends StateNotifier<AsyncValue<LocationInfo?>> {
       await _repo.save(loc);
       state = AsyncData(loc);
     } catch (e, st) {
+      // If we already showed a result from last known, don't show error
+      if (state.valueOrNull != null) return;
       state = AsyncError(e, st);
     }
   }

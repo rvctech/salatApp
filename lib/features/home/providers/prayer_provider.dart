@@ -18,7 +18,7 @@ final prayerProvider =
 class PrayerNotifier extends StateNotifier<AsyncValue<PrayerData?>> {
   final PrayerRepository _repo;
 
-  PrayerNotifier(this._repo) : super(const AsyncData(null)) {
+  PrayerNotifier(this._repo) : super(const AsyncLoading()) {
     _init();
   }
 

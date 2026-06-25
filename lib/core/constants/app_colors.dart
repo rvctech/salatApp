@@ -37,6 +37,9 @@ class AppColors {
   static const Color gold70 = Color(0xB3E9C97F);
   static const Color gold80 = Color(0xCCE9C97F);
 
+  static const Color qiblaCorrect = Color(0xFF4CAF50);
+  static const Color qiblaWrong = Color(0xFFEF5350);
+
   static const Color whiteOpacity3 = Color(0x08FFFFFF);
   static const Color whiteOpacity4 = Color(0x0AFFFFFF);
   static const Color nightOpacity85 = Color(0xD904211F);

@@ -29,30 +29,35 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _didInit = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_didInit) return;
-    _didInit = true;
-    _init();
+  void _onLocationChanged(
+    AsyncValue<LocationInfo?>? _,
+    AsyncValue<LocationInfo?> next,
+  ) {
+    if (!mounted) return;
+    final location = next.valueOrNull;
+    final settings = ref.read(settingsProvider).valueOrNull;
+    if (location != null && settings != null) {
+      ref.read(prayerProvider.notifier).fetch(
+            location: location,
+            settings: settings,
+          );
+    } else if (location == null && !next.isLoading) {
+      ref.read(locationProvider.notifier).detect();
+    }
   }
 
-  Future<void> _init() async {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final location = ref.read(locationProvider).valueOrNull;
-      final settings = ref.read(settingsProvider).valueOrNull;
-      if (location != null && settings != null) {
-        ref.read(prayerProvider.notifier).fetch(
-              location: location,
-              settings: settings,
-            );
-      } else if (location == null) {
-        ref.read(locationProvider.notifier).detect();
-      }
-    });
+  void _onSettingsChanged(
+    AsyncValue<AppSettings>? _,
+    AsyncValue<AppSettings> next,
+  ) {
+    if (!mounted) return;
+    final location = ref.read(locationProvider).valueOrNull;
+    if (location != null && next.hasValue) {
+      ref.read(prayerProvider.notifier).fetch(
+            location: location,
+            settings: next.requireValue,
+          );
+    }
   }
 
   Future<void> _refresh() async {
@@ -93,6 +98,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(locationProvider, _onLocationChanged);
+    ref.listen(settingsProvider, _onSettingsChanged);
+
     final locationAsync = ref.watch(locationProvider);
     final prayerAsync = ref.watch(prayerProvider);
     final settingsAsync = ref.watch(settingsProvider);
