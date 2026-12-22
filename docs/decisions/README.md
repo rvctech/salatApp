@@ -27,6 +27,8 @@ provisional.
 | [0018](0018-worship-features.md) | Worship tab: Prayer Tracker (+ Ramadan Fasting), Dhikr counter, Duas, 99 Names |
 | [0019](0019-location-manual-or-gps.md) | Location: explicit manual city or GPS choice from Home too |
 | [0020](0020-arabic-language.md) | Language: English and Arabic (right-to-left, bundled Amiri, offline catalogue) |
+| [0021](0021-home-dashboard-without-duplicates.md) | Focused Home dashboard — no duplicate prayer-times list or Qibla card |
+| [0022](0022-release-notification-resources.md) | Release builds keep notification icon/sounds (`keep.xml`) and re-check permission on resume |
 
 ## Related documents
 

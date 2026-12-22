@@ -497,14 +497,19 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('home Qibla quick card opens the Qibla tab', (tester) async {
+    testWidgets('Home does not repeat the Qibla card; the Qibla tab is the single compass entry', (tester) async {
       final compass = FakeCompassService(availability: CompassAvailabilityStatus.noSensor);
       final app = AppHarnessController(initialRoute: '/home', compass: compass);
       await app.pump(tester);
 
-      final card = find.byKey(const ValueKey('qibla-quick-card'));
-      await scrollTo(tester, card);
-      await tester.tap(card);
+      expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
+      expect(find.text('Qibla direction'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Qibla'),
+        ),
+      );
       await settle(tester);
       expect(find.byKey(const ValueKey('qibla-scroll')), findsOneWidget);
       await disposeApp(tester);

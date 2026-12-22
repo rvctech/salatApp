@@ -1,5 +1,4 @@
 import '../../../core/l10n/app_language.dart';
-import 'dart:math' as math;
 
 import '../../../shared/widgets/localized_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,10 +9,8 @@ import '../../../app/theme/app_fonts.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/connectivity_service.dart';
-import '../../../core/utils/angle_math.dart';
 import '../../../core/utils/calendar_date.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/qibla.dart';
 import '../../../shared/models/saved_location.dart';
 import '../../../shared/widgets/salat_background.dart';
 import '../../../shared/widgets/salat_card.dart';
@@ -25,17 +22,14 @@ import '../../location/presentation/city_picker.dart';
 import '../../prayer_times/application/prayer_providers.dart';
 import '../../prayer_times/domain/calculation_method.dart';
 import '../../prayer_times/domain/next_prayer.dart';
-import '../../prayer_times/domain/prayer.dart';
 import '../../prayer_times/domain/prayer_calculation.dart';
-import '../../prayer_times/domain/prayer_day.dart';
-import '../../prayer_times/presentation/widgets/prayer_time_row.dart';
-import '../../qibla/application/qibla_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/app_settings.dart';
 import 'widgets/next_prayer_card.dart';
 
-/// Home dashboard: location and dates, the next-prayer countdown, today's
-/// timetable and a quick Qibla shortcut.
+/// Home dashboard: location and dates, the next-prayer countdown and a
+/// calculation shortcut. The full daily/monthly timetable lives in the Times
+/// tab and the compass lives in the Qibla tab, so Home does not repeat them.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -173,13 +167,10 @@ class HomeScreen extends ConsumerWidget {
                 },
               ),
             ),
-            data: (day) => _HomeContent(
-              day: day,
+            data: (_) => _HomeContent(
               next: next,
               now: now,
-              location: location,
               settings: settings,
-              onOpenMonthly: () => context.go('/times'),
               onOpenCalculation: () => context.push('/settings/calculation'),
             ),
           ),
@@ -191,21 +182,15 @@ class HomeScreen extends ConsumerWidget {
 
 class _HomeContent extends ConsumerWidget {
   const _HomeContent({
-    required this.day,
     required this.next,
     required this.now,
-    required this.location,
     required this.settings,
-    required this.onOpenMonthly,
     required this.onOpenCalculation,
   });
 
-  final PrayerDay day;
   final NextPrayerInfo? next;
   final DateTime now;
-  final SavedLocation location;
   final AppSettings settings;
-  final VoidCallback onOpenMonthly;
   final VoidCallback onOpenCalculation;
 
   @override
@@ -215,8 +200,6 @@ class _HomeContent extends ConsumerWidget {
     final nextInfo = next;
     final config = ref.watch(calculationConfigProvider);
     final method = calculationMethodById(config.methodId);
-    final bearing = ref.watch(qiblaBearingProvider);
-    final distance = ref.watch(qiblaDistanceProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,18 +216,6 @@ class _HomeContent extends ConsumerWidget {
                   'in Settings → Calculation.',
             ),
           ),
-        const SizedBox(height: 14),
-        _QiblaQuickCard(bearing: bearing, distanceKm: distance),
-        const SizedBox(height: 22),
-        SectionHeader(
-          title: "Today's prayer times",
-          subtitle: location.fullName,
-          trailing: TextButton(
-            onPressed: onOpenMonthly,
-            child: const Text('Monthly view'),
-          ),
-        ),
-        ..._buildTimetable(context, config),
         const SizedBox(height: 18),
         SalatCard(
           key: const ValueKey('home-calculation-card'),
@@ -316,47 +287,6 @@ class _HomeContent extends ConsumerWidget {
     );
   }
 
-  List<Widget> _buildTimetable(
-    BuildContext context,
-    PrayerCalculationConfig config,
-  ) {
-    final rows = <Widget>[];
-    for (final prayer in Prayer.timetableOrder) {
-      if (prayer == Prayer.sunrise) {
-        if (!settings.showSunrise) continue;
-        final sunrise = day.sunrise;
-        rows.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SunriseInfoRow(
-              time: sunrise,
-              use24Hour: settings.use24Hour,
-              adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
-              passed: sunrise != null && !sunrise.isAfter(now),
-            ),
-          ),
-        );
-        continue;
-      }
-      final time = day.timeFor(prayer);
-      final isNext = next?.prayer == prayer;
-      final isPassed = time != null && !time.isAfter(now) && !isNext;
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PrayerTimeRow(
-            prayer: prayer,
-            time: time,
-            use24Hour: settings.use24Hour,
-            isNext: isNext,
-            isPassed: isPassed,
-            adjustmentMinutes: config.adjustments.forPrayer(prayer),
-          ),
-        ),
-      );
-    }
-    return rows;
-  }
 }
 
 class _HomeHeader extends StatelessWidget {
@@ -537,82 +467,6 @@ class _DateBlock extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: p.textMuted),
           ),
       ],
-    );
-  }
-}
-
-class _QiblaQuickCard extends StatelessWidget {
-  const _QiblaQuickCard({required this.bearing, required this.distanceKm});
-
-  final double bearing;
-  final double distanceKm;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final direction = qiblaDirectionWords(bearing);
-    return SalatCard(
-      key: const ValueKey('qibla-quick-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      borderRadius: 22,
-      onTap: () => context.go('/qibla'),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [p.heroStart, p.heroEnd],
-              ),
-              border: Border.all(color: p.gold.withValues(alpha: 0.35)),
-            ),
-            child: Transform.rotate(
-              angle: bearing * math.pi / 180,
-              child: Icon(
-                Icons.navigation_rounded,
-                size: 22,
-                color: p.goldSoft,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Qibla direction',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${formatBearing(bearing)} ${cardinalDirection8(bearing)} · '
-                  '$direction · ${formatKilometres(distanceKm)} to Makkah',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.textMuted,
-                    fontSize: 12,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
-        ],
-      ),
     );
   }
 }

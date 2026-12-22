@@ -118,7 +118,10 @@ generator script is reproducible (it uses the ffmpeg binary from
   custom sounds must be verified on a physical device (iOS could not be built
   in this environment).
 - Notification permission / exact alarm / DND rules still apply; the in-app
-  help explains them.
+  help explains them. **Release builds:** the status icon and raw sounds are
+  referenced by name at runtime and must stay covered by
+  `android/app/src/main/res/raw/keep.xml` (see ADR 0022); without it the
+  release shrinker strips them and reminders report "blocked".
 - If audio is unavailable (e.g. emulator without audio output, silent mode),
   the ping/chime is silently skipped and the visual feedback still works.
 - iOS limits custom notification sounds to 30 seconds. The short adhan (~11 s)

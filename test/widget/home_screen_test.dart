@@ -39,7 +39,7 @@ void main() {
   );
 
   group('Home dashboard', () {
-    testWidgets('shows the next prayer, live countdown and today\'s timetable', (tester) async {
+    testWidgets('shows the next prayer and live countdown without duplicating the Times or Qibla tabs', (tester) async {
       final app = AppHarnessController(initialRoute: '/home');
       await app.pump(tester);
 
@@ -64,7 +64,42 @@ void main() {
       expect(find.byKey(const ValueKey('default-location-notice')), findsOneWidget);
       expect(find.byKey(const ValueKey('offline-notice')), findsNothing);
 
-      // Today's timetable: all five prayers plus sunrise.
+      // Calculation card shows the default method.
+      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
+      expect(find.text('Muslim World League'), findsOneWidget);
+      expect(find.textContaining('Standard Asr'), findsOneWidget);
+
+      // Home is a dashboard, not a second timetable or compass: the full
+      // daily timetable belongs to the Times tab and the Qibla card to the
+      // Qibla tab, so neither is repeated here.
+      expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
+      expect(find.text('Qibla direction'), findsNothing);
+      expect(find.textContaining('to Makkah'), findsNothing);
+      expect(find.text("Today's prayer times"), findsNothing);
+      expect(find.text('Monthly view'), findsNothing);
+      for (final prayer in Prayer.timetableOrder) {
+        final key = prayer == Prayer.sunrise ? 'sunrise-time' : 'prayer-time-${prayer.key}';
+        expect(find.byKey(ValueKey(key)), findsNothing, reason: prayer.key);
+      }
+      expect(find.byKey(const ValueKey('home-settings-button')), findsNothing);
+
+      await disposeApp(tester);
+    });
+
+    testWidgets('prayer times and the Qibla are reachable from their own tabs', (tester) async {
+      final app = AppHarnessController(initialRoute: '/home');
+      await app.pump(tester);
+
+      // Times tab carries the full daily timetable (all five prayers plus
+      // sunrise) and the monthly view.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Times'),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const ValueKey('times-view-toggle')), findsOneWidget);
       for (final prayer in Prayer.timetableOrder) {
         final key = prayer == Prayer.sunrise ? 'sunrise-time' : 'prayer-time-${prayer.key}';
         await scrollTo(tester, find.byKey(ValueKey(key)));
@@ -73,16 +108,15 @@ void main() {
         expect(text.data, clockFor(time.hour, time.minute), reason: prayer.key);
       }
 
-      // Calculation card shows the default method.
-      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
-      expect(find.text('Muslim World League'), findsOneWidget);
-      expect(find.textContaining('Standard Asr'), findsOneWidget);
-
-      // Qibla quick card with the Nairobi bearing and distance.
-      await scrollTo(tester, find.byKey(const ValueKey('qibla-quick-card')));
-      expect(find.textContaining('7.2°'), findsOneWidget);
-      expect(find.textContaining('2,547 km'), findsOneWidget);
-
+      // Qibla tab carries the compass/bearing screen.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Qibla'),
+        ),
+      );
+      await settle(tester);
+      expect(find.byKey(const ValueKey('qibla-scroll')), findsOneWidget);
       await disposeApp(tester);
     });
 
@@ -142,13 +176,20 @@ void main() {
       final hijri = tester.widget<Text>(find.byKey(const ValueKey('home-hijri-date')));
       expect(hijri.data, '14 Rajab 1448 AH');
 
-      // Sunrise is hidden from today's timetable.
+      // Sunrise stays hidden on the Times tab.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Times'),
+        ),
+      );
+      await settle(tester);
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-isha')));
       expect(find.byKey(const ValueKey('sunrise-info-row')), findsNothing);
       await disposeApp(tester);
     });
 
-    testWidgets('adjustments and Asr madhab update the displayed times', (tester) async {
+    testWidgets('adjustments and Asr madhab update the next prayer and the Times tab', (tester) async {
       final app = AppHarnessController(
         initialRoute: '/home',
         settings: const AppSettings(
@@ -160,17 +201,31 @@ void main() {
       );
       await app.pump(tester);
 
+      // Home's next prayer already reflects the Dhuhr adjustment.
+      final expectedDhuhr = today.dhuhr!.subtract(const Duration(minutes: 3));
+      final nextTime = tester.widget<Text>(find.byKey(const ValueKey('next-prayer-time')));
+      expect(nextTime.data, clockFor(expectedDhuhr.hour, expectedDhuhr.minute));
+
+      // Calculation card picks up the Hanafi Asr choice.
+      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
+      expect(find.textContaining('Hanafi Asr'), findsOneWidget);
+
+      // The Times tab lists the adjusted Fajr and Dhuhr rows.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Times'),
+        ),
+      );
+      await settle(tester);
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-fajr')));
       final fajr = tester.widget<Text>(find.byKey(const ValueKey('prayer-time-fajr')));
       final expectedFajr = today.fajr!.add(const Duration(minutes: 5));
       expect(fajr.data, clockFor(expectedFajr.hour, expectedFajr.minute));
-
-      // The "+5" adjustment hint is shown next to the adjusted prayer.
       expect(find.textContaining('+5'), findsWidgets);
 
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-dhuhr')));
       final dhuhr = tester.widget<Text>(find.byKey(const ValueKey('prayer-time-dhuhr')));
-      final expectedDhuhr = today.dhuhr!.subtract(const Duration(minutes: 3));
       expect(dhuhr.data, clockFor(expectedDhuhr.hour, expectedDhuhr.minute));
       await disposeApp(tester);
     });

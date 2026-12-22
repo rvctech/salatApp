@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release builds shrink resources that are not referenced statically. The
+  notification status icon and the alert sounds are looked up by NAME at
+  runtime by flutter_local_notifications (getIdentifier), so without this keep
+  rule they are stripped from the release APK, notification initialisation
+  fails with invalid_icon, and reminders report "blocked" even when the user
+  has granted permission. Keep them explicitly.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_salat,@raw/ping,@raw/adhan_short,@raw/adhan_full" />

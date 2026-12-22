@@ -31,7 +31,8 @@ class NotificationSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationSettingsScreenState
-    extends ConsumerState<NotificationSettingsScreen> {
+    extends ConsumerState<NotificationSettingsScreen>
+    with WidgetsBindingObserver {
   bool? _systemPermission;
   bool? _exactAlarmAllowed;
   bool _busy = false;
@@ -41,7 +42,25 @@ class _NotificationSettingsScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshSystemState());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back from the system notification settings (opened through
+    // "Open system settings") must re-check the permission automatically,
+    // otherwise the screen keeps showing the stale "blocked" notice even
+    // after the user has allowed notifications.
+    if (state == AppLifecycleState.resumed) {
+      _refreshSystemState();
+    }
   }
 
   Future<void> _refreshSystemState() async {

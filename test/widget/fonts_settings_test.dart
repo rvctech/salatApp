@@ -343,7 +343,14 @@ void main() {
         'Amiri',
       );
 
-      // Prayer rows use the chosen font too.
+      // Prayer rows in the Times tab use the chosen font too.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Times'),
+        ),
+      );
+      await settle(tester);
       await scrollTo(tester, key('prayer-time-dhuhr'));
       expect(
         tester.widget<Text>(key('prayer-time-dhuhr')).style!.fontFamily,

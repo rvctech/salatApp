@@ -37,12 +37,13 @@ under the developer temp directory `salat-ref/`, not part of the app).
   (crescent/star logo), `SalatSubPage` (secondary page scaffold with back
   button), `showOptionSheet` (single-choice bottom sheet), and
   `showCityPickerSheet`.
-- **Hero surfaces:** the next-prayer card and Qibla quick card always use the
-  theme's dark hero gradient (`heroStart` → `heroEnd`) with light text and a
-  gold accent, echoing the reference site's hero panel — even in light themes,
-  where hero panels are dark ink/sand/navy.
+- **Hero surfaces:** the next-prayer card (Home) always uses the theme's dark
+  hero gradient (`heroStart` → `heroEnd`) with light text and a gold accent,
+  echoing the reference site's hero panel — even in light themes, where hero
+  panels are dark ink/sand/navy. (The Qibla quick card was removed from Home
+  in ADR 0021.)
 - **Key screens:** Home (header, location chip, dates, hero countdown card,
-  Qibla shortcut, today's timetable, calculation summary), Prayer Times
+  calculation summary — no duplicate timetable or Qibla card, ADR 0021), Prayer Times
   (daily/monthly toggle and share), Qibla (dial + bearing card + guidance),
   Calendar (month grid, offset control, occasions), Settings hub with grouped
   cards, and branded splash/onboarding.

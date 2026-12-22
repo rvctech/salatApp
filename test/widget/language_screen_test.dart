@@ -129,14 +129,15 @@ void main() {
       }
       expect(find.text('Home'), findsNothing);
 
-      // Home content: next prayer, prayer rows, dates in Arabic.
+      // Home content: next prayer and dates in Arabic, without repeating the
+      // Times timetable or the Qibla card.
       expect(find.text('الظهر'), findsWidgets);
       expect(find.text('الصلاة التالية'), findsWidgets);
       expect(find.text('اليوم'), findsWidgets);
       expect(find.textContaining('الثلاثاء'), findsWidgets);
       expect(find.textContaining('ديسمبر'), findsWidgets);
-      expect(find.text('مواقيت الصلاة اليوم'), findsOneWidget);
-      expect(find.text('العرض الشهري'), findsOneWidget);
+      expect(find.byKey(const ValueKey('prayer-time-dhuhr')), findsNothing);
+      expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
 
       final ctx = tester.element(key('home-scroll'));
       expect(Directionality.of(ctx), TextDirection.rtl);

@@ -36,9 +36,11 @@ timetable and richer Hijri occasions.
 - **Prayer times** — 17 calculation conventions, Standard/Hanafi Asr,
   high-latitude rules, ±30 min per-prayer adjustments, 12/24-hour clock,
   Sunrise shown separately as "not a salah".
-- **Home dashboard** — active location, Gregorian + Hijri date, next-prayer
-  card with live countdown and progress, today's timetable, Qibla shortcut and
-  calculation summary.
+- **Home dashboard** — focused on what only Home offers: active location,
+  Gregorian + Hijri date, the next-prayer hero card with live countdown and
+  progress, and a calculation-method shortcut. The full daily/monthly
+  timetable lives only in the **Times** tab and the compass only in the
+  **Qibla** tab, so Home does not duplicate them.
 - **Prayer Times tab** — daily view with next/passed highlighting and a
   monthly table (offline, month navigation, Hijri month range) plus native
   sharing of daily or monthly timetables as text.
@@ -94,7 +96,7 @@ Other useful commands:
 
 ```powershell
 flutter analyze             # static analysis (lib + test)
-flutter test                # 473 unit + widget tests
+flutter test                # 478 unit + widget tests
 flutter test --reporter expanded
 flutter build apk --debug   # debug APK
 flutter build apk --release # release APK (see signing note below)
@@ -209,7 +211,7 @@ python tool/build_sounds.py <path-to-reference-adhan.mp3>       # needs Pillow-f
 ## Testing
 
 - `flutter analyze` → no issues (lib + tests).
-- `flutter test` → **473 passing tests**:
+- `flutter test` → **478 passing tests**:
   - unit tests for the calculation engine against Aladhan reference fixtures
     (±2 min, ±3 min Dhuhr), Qibla/angle math, Hijri offsets/events, next-prayer
     logic, cache keys/LRU/SQLite (via `sqflite_common_ffi`), reminder plans
@@ -220,15 +222,18 @@ python tool/build_sounds.py <path-to-reference-adhan.mp3>       # needs Pillow-f
     checks, theme preference migration, launcher-icon assets and project
     references, sound assets (short vs full adhan, Android raw copies, iOS CAF
     bundle), worship data/store/controllers (streaks, Ramadan range, dhikr
-    target chime), alert-sound settings and the language layer
+    target chime), alert-sound settings, Android notification-resource keep
+    rules (`keep.xml` regression guard) and the language layer
     (`AppLanguage`, Arabic exact/template/token translation, fallback and
     collector, language persistence);
   - widget tests that boot the real app with a harness
-    (`test/support/app_harness.dart`) covering Home (including the GPS /
-    manual location chooser), onboarding/splash, Prayer Times
+    (`test/support/app_harness.dart`) covering Home (next-prayer dashboard
+    without duplicated timetable/Qibla, GPS / manual location chooser),
+    onboarding/splash, Prayer Times
     daily+monthly+share, Qibla states (including vibration + ping alignment
     feedback), Calendar, Settings hub and sub-pages, Location settings,
-    Notification settings (including alert sound previews), Themes (live
+    Notification settings (including alert sound previews and automatic
+    permission re-check on app resume), Themes (live
     preview, System + nine swatch cards, app-wide propagation), Fonts (live
     preview, one uniform list, default Salat Signature pairing, app-wide
     propagation), Language (live preview, English/العربية switch, RTL, Amiri,
@@ -301,7 +306,7 @@ before a public launch:
 ## Status & known gaps
 
 - Android builds verified in this environment: debug APK and release APK
-  (**81.3 MB** single universal APK including all 15 font families, adhan
+  (**82.9 MB** single universal APK including all 15 font families, adhan
   recordings and `audioplayers`; `--split-per-abi` will be smaller). iOS requires
   macOS/Xcode and has not been built here — the iOS icons, launch colour and
   notification sounds (`ping.wav`, `adhan_short.caf`, `adhan_full.caf`) are in
@@ -312,7 +317,10 @@ before a public launch:
   AppIcon set. Launch windows use the dark teal brand colour on Android 12+
   and iOS.
 - Release builds use the template debug signing config until a keystore is
-  added.
+  added. The release resource shrinker strips resources referenced only by
+  name at runtime, so `android/app/src/main/res/raw/keep.xml` explicitly
+  keeps the notification status icon and the three alert sounds; without it
+  notification initialization fails in release APKs (ADR 0022).
 - Device-dependent behaviour (notification delivery and custom sounds, exact
   alarms, compass alignment feedback, GPS, OEM battery policies) still needs
   the manual QA pass in

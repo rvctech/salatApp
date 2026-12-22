@@ -1,6 +1,6 @@
 # Manual QA checklist (physical devices)
 
-The automated suite (`flutter test`, 341 tests) covers calculations, cache
+The automated suite (`flutter test`, 478 tests) covers calculations, cache
 keys, reminder plans, scheduler behaviour with fakes, and all screens with
 fake services. The items below depend on real OS behaviour, hardware or a Mac
 and must be checked manually before release.
@@ -40,13 +40,19 @@ and must be checked manually before release.
 
 ## Home & timetable
 
-- [ ] Location chip opens the offline city sheet; switching updates Home,
-      times and the next-prayer card immediately
+- [ ] Home shows only: brand/location header, dates, notices, the Next prayer
+      card, the calculation card and the offline footer. It does **not**
+      repeat the Today's prayer times list, Monthly view button or a Qibla
+      direction card (those live in the Times and Qibla tabs)
+- [ ] Location chip opens the GPS/manual chooser; switching updates Home,
+      the Times tab and the next-prayer card immediately
 - [ ] Turning on airplane mode shows the offline banner but everything works
 - [ ] Next-prayer countdown ticks every second and rolls to the next prayer
       at the exact prayer time; after Isha it shows tomorrow's Fajr
 - [ ] Changing calculation method / Asr / adjustments in Settings refreshes
-      Home and the Prayer Times tab immediately
+      the Home next-prayer countdown and the Times tab immediately
+- [ ] The Times tab shows the full daily timetable (all five prayers plus
+      Sunrise) and the monthly view; the Qibla tab shows the compass/bearing
 - [ ] Prayer Times → Monthly builds the full month offline, highlights today,
       navigates across months and the year boundary, "Today" returns
 - [ ] Share (daily and monthly) opens the system share sheet with the
@@ -114,6 +120,15 @@ and must be checked manually before release.
       the pending schedule without duplicates (count pending notifications)
 - [ ] Reloading the app repeatedly / toggling settings does not duplicate
       notifications
+- [ ] **Release build check:** install the release APK (not debug) and confirm
+      Prayer reminders opens with no "Notifications are blocked in system
+      settings" notice when the OS permission is granted; "Send a test
+      notification" posts with the Salat status-bar icon and selected sound;
+      `adb shell dumpsys alarm | grep salatapp` lists scheduled reminders
+- [ ] Revoke notification permission in system settings (or deny the prompt),
+      open Prayer reminders (blocked notice appears), then allow it in system
+      settings and return to the app: the notice clears automatically on
+      resume without tapping "Check again"
 - [ ] "Send a test notification" posts immediately with the expected style
       and the selected alert sound
 - [ ] Alert sound card: Ping, Short adhan and Full adhan can be selected; each

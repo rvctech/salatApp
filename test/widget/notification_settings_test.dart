@@ -194,6 +194,34 @@ void main() {
       await disposeApp(tester);
     });
 
+    testWidgets('returning from system settings re-checks the permission automatically', (tester) async {
+      final notifications = FakeNotificationService(
+        systemEnabled: false,
+        permissionGranted: true,
+      );
+      final app = AppHarnessController(
+        initialRoute: '/settings/notifications',
+        notifications: notifications,
+        settings: enabled,
+      );
+      await app.pump(tester);
+      expect(key('reminders-permission-blocked'), findsOneWidget);
+
+      // The user allows notifications in system settings and returns to the
+      // app; resuming refreshes the permission state without the user having
+      // to find and tap "Check again".
+      notifications.systemEnabled = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(key('reminders-permission-blocked'), findsNothing);
+      expect(
+        find.text('On · 5 of 5 prayers enabled'),
+        findsOneWidget,
+      );
+      await disposeApp(tester);
+    });
+
     testWidgets('per-prayer timing and style can be customised', (tester) async {
       final notifications = FakeNotificationService();
       final app = AppHarnessController(
