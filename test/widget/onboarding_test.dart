@@ -109,8 +109,10 @@ void main() {
       expect(stored['notificationsEnabled'], isTrue);
       expect((stored['activeLocation'] as Map)['id'], 'default-nairobi-ke');
 
-      // The default-location notice is shown on Home since no real city was chosen.
-      expect(find.byKey(const ValueKey('default-location-notice')), findsOneWidget);
+      // Home marks the starting default with a "Default" pill on the
+      // location chip; there is no extra "viewing … as the default" banner.
+      expect(find.byKey(const ValueKey('default-location-notice')), findsNothing);
+      expect(find.text('Default'), findsOneWidget);
       await disposeApp(tester);
     });
 

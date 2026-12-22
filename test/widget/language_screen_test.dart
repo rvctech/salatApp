@@ -123,20 +123,23 @@ void main() {
       );
       await app.pump(tester);
 
-      // Bottom navigation.
-      for (final label in ['الرئيسية', 'المواقيت', 'القبلة', 'العبادة', 'التقويم', 'الإعدادات']) {
+      // Bottom navigation: five destinations, no separate Times tab.
+      for (final label in ['الرئيسية', 'القبلة', 'العبادة', 'التقويم', 'الإعدادات']) {
         expect(find.text(label), findsWidgets, reason: label);
       }
+      expect(find.text('المواقيت'), findsNothing);
       expect(find.text('Home'), findsNothing);
 
-      // Home content: next prayer and dates in Arabic, without repeating the
-      // Times timetable or the Qibla card.
+      // Home content: next prayer, dates and today's timetable in Arabic,
+      // without repeating the Qibla card.
       expect(find.text('الظهر'), findsWidgets);
       expect(find.text('الصلاة التالية'), findsWidgets);
       expect(find.text('اليوم'), findsWidgets);
       expect(find.textContaining('الثلاثاء'), findsWidgets);
       expect(find.textContaining('ديسمبر'), findsWidgets);
-      expect(find.byKey(const ValueKey('prayer-time-dhuhr')), findsNothing);
+      await scrollTo(tester, find.byKey(const ValueKey('prayer-time-dhuhr')));
+      expect(find.byKey(const ValueKey('prayer-time-dhuhr')), findsOneWidget);
+      expect(find.text('العرض الشهري'), findsOneWidget);
       expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
 
       final ctx = tester.element(key('home-scroll'));
@@ -185,7 +188,7 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'home');
       await scrollThrough('home');
 
-      for (final label in ['المواقيت', 'القبلة', 'العبادة', 'التقويم', 'الإعدادات']) {
+      for (final label in ['القبلة', 'العبادة', 'التقويم', 'الإعدادات']) {
         await tester.tap(find.text(label).last);
         await settle(tester);
         expect(tester.takeException(), isNull, reason: label);

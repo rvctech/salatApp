@@ -36,14 +36,20 @@ timetable and richer Hijri occasions.
 - **Prayer times** — 17 calculation conventions, Standard/Hanafi Asr,
   high-latitude rules, ±30 min per-prayer adjustments, 12/24-hour clock,
   Sunrise shown separately as "not a salah".
-- **Home dashboard** — focused on what only Home offers: active location,
+- **Home** — the location chip at the top (shown with a **Default** pill
+  while the provisional Nairobi default is active — no extra info banner),
   Gregorian + Hijri date, the next-prayer hero card with live countdown and
-  progress, and a calculation-method shortcut. The full daily/monthly
-  timetable lives only in the **Times** tab and the compass only in the
-  **Qibla** tab, so Home does not duplicate them.
-- **Prayer Times tab** — daily view with next/passed highlighting and a
-  monthly table (offline, month navigation, Hijri month range) plus native
-  sharing of daily or monthly timetables as text.
+  progress, **today's prayer timetable** (all five prayers plus Sunrise,
+  next/passed highlighting, adjustment hints) with a **Monthly view**
+  button, and a calculation-method shortcut. The Qibla compass lives only
+  in the Qibla tab.
+- **Prayer Times page** — opened from Home's **Monthly view** (pushed above
+  the tabs, no bottom bar, back button) or `/times`: daily and monthly
+  segments, monthly table (offline, month navigation, Hijri month range),
+  full calculation summary with Change/Edit shortcuts, and native sharing
+  of daily or monthly timetables as text.
+- **Five-tab bottom bar** — Home · Qibla · Worship · Calendar · Settings.
+  There is no separate Times tab: prayer times live on Home.
 - **Qibla** — great-circle bearing and distance to the Kaaba, live true-north
   compass with heading/turn instructions, calibration guidance, and a
   compass-free north-up fallback when no sensor is available or permitted.
@@ -69,7 +75,8 @@ timetable and richer Hijri occasions.
   whether to use a one-time GPS fix or choose a city from the offline list
   (onboarding and Location settings offer the same two choices); saved
   locations for quick switching; the provisional default (Nairobi, Kenya) is
-  always labelled as a default, never as detected position.
+  marked with a **Default** pill on the Home location chip, never presented
+  as detected position.
 - **Settings** — themes (System + 9 colour themes), fonts, language (English /
   العربية), time format, week start, calculation method/Asr/high-latitude rule, adjustments,
   Sunrise visibility, Hijri offset, reminders, saved locations, plus About,
@@ -227,10 +234,11 @@ python tool/build_sounds.py <path-to-reference-adhan.mp3>       # needs Pillow-f
     (`AppLanguage`, Arabic exact/template/token translation, fallback and
     collector, language persistence);
   - widget tests that boot the real app with a harness
-    (`test/support/app_harness.dart`) covering Home (next-prayer dashboard
-    without duplicated timetable/Qibla, GPS / manual location chooser),
-    onboarding/splash, Prayer Times
-    daily+monthly+share, Qibla states (including vibration + ping alignment
+    (`test/support/app_harness.dart`) covering Home (next-prayer hero,
+    today's timetable, Monthly view pushing the Prayer Times page, no Qibla
+    card, no default-location banner, five-tab bar, GPS / manual location
+    chooser), onboarding/splash, Prayer Times daily+monthly+share, Qibla
+    states (including vibration + ping alignment
     feedback), Calendar, Settings hub and sub-pages, Location settings,
     Notification settings (including alert sound previews and automatic
     permission re-check on app resume), Themes (live

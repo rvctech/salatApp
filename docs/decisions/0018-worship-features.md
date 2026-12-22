@@ -17,9 +17,10 @@ counts match.
 
 ### Navigation
 
-- A sixth bottom-bar destination, **Worship** (`/worship`,
-  `Icons.mosque_*`), sits between Qibla and Calendar:
-  Home · Times · Qibla · Worship · Calendar · Settings.
+- A bottom-bar destination, **Worship** (`/worship`, `Icons.mosque_*`),
+  sits between Qibla and Calendar (it was the sixth destination when the
+  Times tab existed; the bar is now five destinations, ADR 0023):
+  Home · Qibla · Worship · Calendar · Settings.
 - `WorshipScreen` has the same header + pill tab-bar pattern as Prayer Times
   with four sections: **Tracker**, **Dhikr**, **Duas**, **Names**
   (`worship-tab-<name>` keys, `worship-tab-bar`). The selected section is kept
@@ -117,8 +118,9 @@ Everything is local; clearing app data resets it.
 
 ## Consequences
 
-- The bottom navigation now has six destinations; labels stay short enough for
-  small screens (tested at 320×568).
+- The bottom navigation had six destinations at the time and now has five
+  (ADR 0023); labels stay short enough for small screens (tested at
+  320×568).
 - All four features are pure Flutter + bundled data; they add no dependencies,
   no permissions and no network use.
 - The reference site's data is reproduced verbatim (including references such

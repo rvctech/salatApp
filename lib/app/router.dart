@@ -62,15 +62,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/times',
-                name: 'times',
-                builder: (context, state) => const PrayerTimesScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: '/qibla',
                 name: 'qibla',
                 builder: (context, state) => const QiblaScreen(),
@@ -105,6 +96,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      // Full Prayer Times page (daily/monthly table, share) pushed above the
+      // tabs from Home's "Monthly view" button (or any deep link). It is not a
+      // bottom-bar destination: today's timetable already lives on Home.
+      GoRoute(
+        path: '/times',
+        name: 'times',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => PrayerTimesScreen(
+          startMonthly: state.uri.queryParameters['view'] == 'monthly',
+        ),
       ),
       GoRoute(
         path: '/settings/location',

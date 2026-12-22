@@ -29,15 +29,25 @@ import 'widgets/prayer_time_row.dart';
 enum _TimesView { daily, monthly }
 
 /// Prayer Times: daily timetable and monthly table, both generated offline.
+///
+/// Reached from Home's "Monthly view" button (pushed above the tabs, opened
+/// straight on the monthly table) or by deep link. Today's timetable is shown
+/// on Home, so this page carries the monthly table, the full summary and
+/// sharing for both views.
 class PrayerTimesScreen extends ConsumerStatefulWidget {
-  const PrayerTimesScreen({super.key});
+  const PrayerTimesScreen({super.key, this.startMonthly = false});
+
+  /// When true the page opens on the monthly table instead of the daily view.
+  final bool startMonthly;
 
   @override
   ConsumerState<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
 }
 
 class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
-  _TimesView _view = _TimesView.daily;
+  late _TimesView _view = widget.startMonthly
+      ? _TimesView.monthly
+      : _TimesView.daily;
   MonthKey? _selectedMonth;
   bool _sharing = false;
 
@@ -128,9 +138,22 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 14, 0),
+            padding: const EdgeInsets.fromLTRB(8, 6, 14, 0),
             child: Row(
               children: [
+                IconButton(
+                  key: const ValueKey('times-back-button'),
+                  tooltip: tr('Back'),
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const SizedBox(width: 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

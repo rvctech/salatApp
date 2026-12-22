@@ -2,6 +2,11 @@
 
 ## Status
 
+Superseded in part by ADR 0023: the Times tab was removed and today's
+timetable returned to Home, so the timetable-removal decision here no longer
+applies. The removal of the Qibla quick card from Home still stands. Historic
+record below.
+
 Accepted. Supersedes the Home parts of ADR 0014 (key screens) and ADR 0005
 (Home quick Qibla shortcut); amends ADR 0019 (Home still owns the location
 chooser).

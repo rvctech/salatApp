@@ -40,23 +40,32 @@ and must be checked manually before release.
 
 ## Home & timetable
 
-- [ ] Home shows only: brand/location header, dates, notices, the Next prayer
-      card, the calculation card and the offline footer. It does **not**
-      repeat the Today's prayer times list, Monthly view button or a Qibla
-      direction card (those live in the Times and Qibla tabs)
-- [ ] Location chip opens the GPS/manual chooser; switching updates Home,
-      the Times tab and the next-prayer card immediately
+- [ ] Bottom bar has exactly five destinations: Home, Qibla, Worship,
+      Calendar, Settings — there is no Times tab
+- [ ] Home shows: brand/location chip (with a "Default" pill while the
+      provisional Nairobi default is active), dates, the Next prayer card,
+      the Today's prayer times list (five prayers + Sunrise) with a
+      "Monthly view" button, the calculation card and the offline footer.
+      It shows **no** Qibla direction card and **no** "You are viewing … as
+      the default location" info banner
+- [ ] Location chip opens the GPS/manual chooser; switching updates the
+      chip (the Default pill disappears for a real city), Home's timetable
+      and the next-prayer card immediately
 - [ ] Turning on airplane mode shows the offline banner but everything works
 - [ ] Next-prayer countdown ticks every second and rolls to the next prayer
       at the exact prayer time; after Isha it shows tomorrow's Fajr
 - [ ] Changing calculation method / Asr / adjustments in Settings refreshes
-      the Home next-prayer countdown and the Times tab immediately
-- [ ] The Times tab shows the full daily timetable (all five prayers plus
-      Sunrise) and the monthly view; the Qibla tab shows the compass/bearing
-- [ ] Prayer Times → Monthly builds the full month offline, highlights today,
-      navigates across months and the year boundary, "Today" returns
-- [ ] Share (daily and monthly) opens the system share sheet with the
-      expected text
+      the Home next-prayer countdown and today's timetable immediately
+- [ ] "Monthly view" on Home opens the Prayer Times page above the tabs
+      (no bottom bar, back arrow visible) straight on the monthly table; the
+      back arrow returns to Home with the bottom bar restored
+- [ ] The Prayer Times page's Monthly segment builds the full month offline,
+      highlights today, navigates across months and the year boundary,
+      "Today" returns; switching to Daily shows the date card, UP NEXT, the
+      full calculation summary and Change/Edit shortcuts
+- [ ] Share (daily and monthly, from the Prayer Times page) opens the system
+      share sheet with the expected text
+- [ ] The Qibla tab shows the compass/bearing (and Home has no compass card)
 - [ ] 12/24-hour, show Sunrise, Hijri offset and theme changes apply everywhere
 
 ## Location settings
@@ -148,7 +157,7 @@ and must be checked manually before release.
 
 ## Worship tab
 
-- [ ] Bottom bar has six destinations (Home, Times, Qibla, Worship, Calendar,
+- [ ] Bottom bar has five destinations (Home, Qibla, Worship, Calendar,
       Settings) and Worship opens on Prayer Tracker
 - [ ] Prayer Tracker: tapping each prayer marks it done (check + "Done", time
       shown); progress bar and "N/5 today" update; completing all five shows

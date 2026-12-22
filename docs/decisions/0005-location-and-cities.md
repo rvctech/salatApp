@@ -22,8 +22,9 @@ Three sources, tracked explicitly on `SavedLocation.source`:
   location in the background.
 - `manual` — a city picked from the bundled dataset.
 - `defaultLocation` — Nairobi, Kenya (`SavedLocation.nairobiDefault`), shown
-  only until the user chooses something else. The UI labels it "Default
-  location" and explains it is a starting default.
+  only until the user chooses something else. On Home the location chip shows
+  the city with a "Default" pill (no extra info banner, ADR 0023); onboarding
+  and Location settings explain that it is a starting default.
 
 Any failure (`serviceDisabled`, `permissionDenied`, `permissionDeniedForever`,
 `timeout`, `unavailable`) is surfaced as an `AsyncError` on

@@ -39,7 +39,7 @@ void main() {
   );
 
   group('Home dashboard', () {
-    testWidgets('shows the next prayer and live countdown without duplicating the Times or Qibla tabs', (tester) async {
+    testWidgets('shows the next prayer, live countdown and today\'s timetable', (tester) async {
       final app = AppHarnessController(initialRoute: '/home');
       await app.pump(tester);
 
@@ -60,46 +60,19 @@ void main() {
       final hijri = tester.widget<Text>(find.byKey(const ValueKey('home-hijri-date')));
       expect(hijri.data, '13 Rajab 1448 AH');
 
-      // The default location is flagged honestly, not as device GPS.
-      expect(find.byKey(const ValueKey('default-location-notice')), findsOneWidget);
+      // The location chip already names the city and marks it with a
+      // "Default" pill — there is no separate info banner repeating it.
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.byKey(const ValueKey('default-location-notice')), findsNothing);
+      expect(find.textContaining('as the default location'), findsNothing);
       expect(find.byKey(const ValueKey('offline-notice')), findsNothing);
 
-      // Calculation card shows the default method.
-      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
-      expect(find.text('Muslim World League'), findsOneWidget);
-      expect(find.textContaining('Standard Asr'), findsOneWidget);
-
-      // Home is a dashboard, not a second timetable or compass: the full
-      // daily timetable belongs to the Times tab and the Qibla card to the
-      // Qibla tab, so neither is repeated here.
-      expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
-      expect(find.text('Qibla direction'), findsNothing);
-      expect(find.textContaining('to Makkah'), findsNothing);
-      expect(find.text("Today's prayer times"), findsNothing);
-      expect(find.text('Monthly view'), findsNothing);
-      for (final prayer in Prayer.timetableOrder) {
-        final key = prayer == Prayer.sunrise ? 'sunrise-time' : 'prayer-time-${prayer.key}';
-        expect(find.byKey(ValueKey(key)), findsNothing, reason: prayer.key);
-      }
-      expect(find.byKey(const ValueKey('home-settings-button')), findsNothing);
-
-      await disposeApp(tester);
-    });
-
-    testWidgets('prayer times and the Qibla are reachable from their own tabs', (tester) async {
-      final app = AppHarnessController(initialRoute: '/home');
-      await app.pump(tester);
-
-      // Times tab carries the full daily timetable (all five prayers plus
-      // sunrise) and the monthly view.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Times'),
-        ),
-      );
-      await settle(tester);
-      expect(find.byKey(const ValueKey('times-view-toggle')), findsOneWidget);
+      // Today's timetable lives on Home (there is no separate Times tab):
+      // all five prayers plus sunrise.
+      await scrollTo(tester, find.text("Today's prayer times"));
+      expect(find.text("Today's prayer times"), findsOneWidget);
+      await scrollTo(tester, find.text('Monthly view'));
+      expect(find.text('Monthly view'), findsOneWidget);
       for (final prayer in Prayer.timetableOrder) {
         final key = prayer == Prayer.sunrise ? 'sunrise-time' : 'prayer-time-${prayer.key}';
         await scrollTo(tester, find.byKey(ValueKey(key)));
@@ -108,15 +81,49 @@ void main() {
         expect(text.data, clockFor(time.hour, time.minute), reason: prayer.key);
       }
 
-      // Qibla tab carries the compass/bearing screen.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Qibla'),
-        ),
-      );
+      // Calculation card shows the default method.
+      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
+      expect(find.text('Muslim World League'), findsOneWidget);
+      expect(find.textContaining('Standard Asr'), findsOneWidget);
+
+      // Home does not repeat the Qibla compass card; the Qibla tab owns it.
+      expect(find.byKey(const ValueKey('qibla-quick-card')), findsNothing);
+      expect(find.text('Qibla direction'), findsNothing);
+      expect(find.textContaining('to Makkah'), findsNothing);
+      expect(find.byKey(const ValueKey('home-settings-button')), findsNothing);
+
+      await disposeApp(tester);
+    });
+
+    testWidgets('Monthly view opens the full Prayer Times page and back returns Home', (tester) async {
+      final app = AppHarnessController(initialRoute: '/home');
+      await app.pump(tester);
+
+      final monthly = find.text('Monthly view');
+      await scrollTo(tester, monthly);
+      await tester.tap(monthly);
       await settle(tester);
-      expect(find.byKey(const ValueKey('qibla-scroll')), findsOneWidget);
+
+      // The Prayer Times page sits above the tabs (no bottom bar), opens on
+      // the monthly table and keeps the Daily/Monthly toggle and share button.
+      expect(find.text('Prayer Times'), findsOneWidget);
+      expect(find.byKey(const ValueKey('times-view-toggle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('monthly-month-label')), findsOneWidget);
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.byKey(const ValueKey('share-timetable-button')), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      // Switching to Daily shows today's rows and calculation summary here too.
+      await tester.tap(find.text('Daily'));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const ValueKey('daily-calculation-summary')));
+      expect(find.text('Calculation & time'), findsOneWidget);
+
+      // Back returns to Home with the bottom bar restored.
+      await tester.tap(find.byKey(const ValueKey('times-back-button')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('home-scroll')), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
       await disposeApp(tester);
     });
 
@@ -132,7 +139,7 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('hides the default-location notice once a real city is active', (tester) async {
+    testWidgets('switching to a real city removes the Default pill and shows no banner', (tester) async {
       final app = AppHarnessController(
         initialRoute: '/home',
         settings: const AppSettings(
@@ -152,6 +159,7 @@ void main() {
       await app.pump(tester);
 
       expect(find.byKey(const ValueKey('default-location-notice')), findsNothing);
+      expect(find.text('Default'), findsNothing);
       expect(find.text('Mombasa, Kenya'), findsWidgets);
       await disposeApp(tester);
     });
@@ -176,20 +184,13 @@ void main() {
       final hijri = tester.widget<Text>(find.byKey(const ValueKey('home-hijri-date')));
       expect(hijri.data, '14 Rajab 1448 AH');
 
-      // Sunrise stays hidden on the Times tab.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Times'),
-        ),
-      );
-      await settle(tester);
+      // Sunrise is hidden from today's timetable on Home.
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-isha')));
       expect(find.byKey(const ValueKey('sunrise-info-row')), findsNothing);
       await disposeApp(tester);
     });
 
-    testWidgets('adjustments and Asr madhab update the next prayer and the Times tab', (tester) async {
+    testWidgets('adjustments and Asr madhab update the next prayer and the timetable', (tester) async {
       final app = AppHarnessController(
         initialRoute: '/home',
         settings: const AppSettings(
@@ -206,18 +207,7 @@ void main() {
       final nextTime = tester.widget<Text>(find.byKey(const ValueKey('next-prayer-time')));
       expect(nextTime.data, clockFor(expectedDhuhr.hour, expectedDhuhr.minute));
 
-      // Calculation card picks up the Hanafi Asr choice.
-      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
-      expect(find.textContaining('Hanafi Asr'), findsOneWidget);
-
-      // The Times tab lists the adjusted Fajr and Dhuhr rows.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Times'),
-        ),
-      );
-      await settle(tester);
+      // The timetable on Home lists the adjusted Fajr and Dhuhr rows.
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-fajr')));
       final fajr = tester.widget<Text>(find.byKey(const ValueKey('prayer-time-fajr')));
       final expectedFajr = today.fajr!.add(const Duration(minutes: 5));
@@ -227,45 +217,62 @@ void main() {
       await scrollTo(tester, find.byKey(const ValueKey('prayer-time-dhuhr')));
       final dhuhr = tester.widget<Text>(find.byKey(const ValueKey('prayer-time-dhuhr')));
       expect(dhuhr.data, clockFor(expectedDhuhr.hour, expectedDhuhr.minute));
+
+      // Calculation card picks up the Hanafi Asr choice.
+      await scrollTo(tester, find.byKey(const ValueKey('home-calculation-card')));
+      expect(find.textContaining('Hanafi Asr'), findsOneWidget);
       await disposeApp(tester);
     });
 
-    testWidgets('default location uses the published Kenya-default copy', (tester) async {
+    testWidgets('default location shows only the Default pill, not an info banner', (tester) async {
       final app = AppHarnessController(initialRoute: '/home');
       await app.pump(tester);
-      await scrollTo(tester, find.byKey(const ValueKey('default-location-notice')));
-      expect(
-        find.textContaining('You are viewing Nairobi, Kenya as the default location'),
-        findsOneWidget,
+      expect(find.text('Nairobi, Kenya'), findsWidgets);
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.byKey(const ValueKey('default-location-notice')), findsNothing);
+      expect(find.textContaining('You are viewing Nairobi, Kenya as the default location'), findsNothing);
+      expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
+      await disposeApp(tester);
+    });
+
+    testWidgets('bottom navigation switches between the five sections (no Times tab)', (tester) async {
+      final app = AppHarnessController(initialRoute: '/home');
+      await app.pump(tester);
+
+      Finder nav(String label) => find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
       );
-      await disposeApp(tester);
-    });
 
-    testWidgets('bottom navigation switches between all six sections', (tester) async {
-      final app = AppHarnessController(initialRoute: '/home');
-      await app.pump(tester);
+      // Five destinations: Home, Qibla, Worship, Calendar, Settings. Prayer
+      // times live on Home now, so there is no Times destination.
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      for (final label in ['Home', 'Qibla', 'Worship', 'Calendar', 'Settings']) {
+        expect(nav(label), findsOneWidget, reason: label);
+      }
+      expect(nav('Times'), findsNothing);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
+        hasLength(5),
+      );
 
-      await tester.tap(find.text('Times'));
-      await settle(tester);
-      expect(find.text('Prayer Times'), findsOneWidget);
-
-      await tester.tap(find.text('Qibla'));
+      await tester.tap(nav('Qibla'));
       await settle(tester);
       expect(find.byKey(const ValueKey('qibla-scroll')), findsOneWidget);
 
-      await tester.tap(find.text('Worship'));
+      await tester.tap(nav('Worship'));
       await settle(tester);
       expect(find.byKey(const ValueKey('worship-screen')), findsOneWidget);
 
-      await tester.tap(find.text('Calendar'));
+      await tester.tap(nav('Calendar'));
       await settle(tester);
       expect(find.byKey(const ValueKey('calendar-scroll')), findsOneWidget);
 
-      await tester.tap(find.text('Settings'));
+      await tester.tap(nav('Settings'));
       await settle(tester);
       expect(find.byKey(const ValueKey('settings-scroll')), findsOneWidget);
 
-      await tester.tap(find.text('Home'));
+      await tester.tap(nav('Home'));
       await settle(tester);
       expect(find.byKey(const ValueKey('home-scroll')), findsOneWidget);
       await disposeApp(tester);
@@ -415,9 +422,11 @@ void main() {
       expect(locationService.fixCalls, 1);
       expect(find.textContaining("Location permission wasn't granted"), findsOneWidget);
       expect(find.textContaining('Choose a city manually instead'), findsOneWidget);
-      // Still on the default location, nothing broken.
+      // Still on the default location, nothing broken — the chip keeps its
+      // Default pill and no extra banner is shown.
       expect(find.text('Nairobi, Kenya'), findsWidgets);
-      expect(find.byKey(const ValueKey('default-location-notice')), findsOneWidget);
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.byKey(const ValueKey('default-location-notice')), findsNothing);
       await disposeApp(tester);
     });
 

@@ -42,9 +42,11 @@ under the developer temp directory `salat-ref/`, not part of the app).
   echoing the reference site's hero panel — even in light themes, where hero
   panels are dark ink/sand/navy. (The Qibla quick card was removed from Home
   in ADR 0021.)
-- **Key screens:** Home (header, location chip, dates, hero countdown card,
-  calculation summary — no duplicate timetable or Qibla card, ADR 0021), Prayer Times
-  (daily/monthly toggle and share), Qibla (dial + bearing card + guidance),
+- **Key screens:** Home (header, location chip with Default pill, dates,
+  hero countdown card, today's prayer timetable + Monthly view button,
+  calculation summary — no Qibla card or default-location banner, ADR 0023),
+  Prayer Times (pushed page from Monthly view: daily/monthly toggle and
+  share), Qibla (dial + bearing card + guidance),
   Calendar (month grid, offset control, occasions), Settings hub with grouped
   cards, and branded splash/onboarding.
 - **Accessibility:** semantic labels on the Qibla dial and prayer rows, large

@@ -16,11 +16,8 @@ class MainShell extends StatelessWidget {
       selectedIcon: const Icon(Icons.home_rounded),
       label: translateText('Home', language),
     ),
-    NavigationDestination(
-      icon: const Icon(Icons.schedule_outlined),
-      selectedIcon: const Icon(Icons.schedule_rounded),
-      label: translateText('Times', language),
-    ),
+    // Prayer times live on Home (today's timetable + Monthly view); there is
+    // no separate Times tab, keeping the bottom bar to five destinations.
     NavigationDestination(
       icon: const Icon(Icons.explore_outlined),
       selectedIcon: const Icon(Icons.explore_rounded),

@@ -22,14 +22,18 @@ import '../../location/presentation/city_picker.dart';
 import '../../prayer_times/application/prayer_providers.dart';
 import '../../prayer_times/domain/calculation_method.dart';
 import '../../prayer_times/domain/next_prayer.dart';
+import '../../prayer_times/domain/prayer.dart';
 import '../../prayer_times/domain/prayer_calculation.dart';
+import '../../prayer_times/domain/prayer_day.dart';
+import '../../prayer_times/presentation/widgets/prayer_time_row.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../settings/domain/app_settings.dart';
 import 'widgets/next_prayer_card.dart';
 
-/// Home dashboard: location and dates, the next-prayer countdown and a
-/// calculation shortcut. The full daily/monthly timetable lives in the Times
-/// tab and the compass lives in the Qibla tab, so Home does not repeat them.
+/// Home dashboard: location and dates, the next-prayer countdown, today's
+/// prayer timetable (with a Monthly view button that opens the full Prayer
+/// Times page for the monthly table and sharing) and a calculation shortcut.
+/// The compass lives in the Qibla tab, so Home does not repeat it.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -120,19 +124,9 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           _DateBlock(today: today, hijri: hijri),
-          if (location.source == LocationSource.defaultLocation) ...[
-            const SizedBox(height: 14),
-            InlineNotice(
-              key: const ValueKey('default-location-notice'),
-              icon: Icons.info_outline_rounded,
-              color: p.gold,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              message:
-                  'You are viewing ${location.fullName} as the default location. '
-                  'Tap the location above to choose your own city — or use your '
-                  'device location.',
-            ),
-          ],
+          // No default-location notice here: the location chip at the top
+          // already shows the city and a "Default" pill. Only the offline
+          // notice remains as an informational banner.
           if (!online) ...[
             const SizedBox(height: 12),
             InlineNotice(
@@ -167,10 +161,13 @@ class HomeScreen extends ConsumerWidget {
                 },
               ),
             ),
-            data: (_) => _HomeContent(
+            data: (day) => _HomeContent(
+              day: day,
               next: next,
               now: now,
+              location: location,
               settings: settings,
+              onOpenMonthly: () => context.push('/times?view=monthly'),
               onOpenCalculation: () => context.push('/settings/calculation'),
             ),
           ),
@@ -182,15 +179,21 @@ class HomeScreen extends ConsumerWidget {
 
 class _HomeContent extends ConsumerWidget {
   const _HomeContent({
+    required this.day,
     required this.next,
     required this.now,
+    required this.location,
     required this.settings,
+    required this.onOpenMonthly,
     required this.onOpenCalculation,
   });
 
+  final PrayerDay day;
   final NextPrayerInfo? next;
   final DateTime now;
+  final SavedLocation location;
   final AppSettings settings;
+  final VoidCallback onOpenMonthly;
   final VoidCallback onOpenCalculation;
 
   @override
@@ -216,6 +219,16 @@ class _HomeContent extends ConsumerWidget {
                   'in Settings → Calculation.',
             ),
           ),
+        const SizedBox(height: 22),
+        SectionHeader(
+          title: "Today's prayer times",
+          subtitle: location.fullName,
+          trailing: TextButton(
+            onPressed: onOpenMonthly,
+            child: const Text('Monthly view'),
+          ),
+        ),
+        ..._buildTimetable(context, config),
         const SizedBox(height: 18),
         SalatCard(
           key: const ValueKey('home-calculation-card'),
@@ -287,6 +300,47 @@ class _HomeContent extends ConsumerWidget {
     );
   }
 
+  List<Widget> _buildTimetable(
+    BuildContext context,
+    PrayerCalculationConfig config,
+  ) {
+    final rows = <Widget>[];
+    for (final prayer in Prayer.timetableOrder) {
+      if (prayer == Prayer.sunrise) {
+        if (!settings.showSunrise) continue;
+        final sunrise = day.sunrise;
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SunriseInfoRow(
+              time: sunrise,
+              use24Hour: settings.use24Hour,
+              adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
+              passed: sunrise != null && !sunrise.isAfter(now),
+            ),
+          ),
+        );
+        continue;
+      }
+      final time = day.timeFor(prayer);
+      final isNext = next?.prayer == prayer;
+      final isPassed = time != null && !time.isAfter(now) && !isNext;
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: PrayerTimeRow(
+            prayer: prayer,
+            time: time,
+            use24Hour: settings.use24Hour,
+            isNext: isNext,
+            isPassed: isPassed,
+            adjustmentMinutes: config.adjustments.forPrayer(prayer),
+          ),
+        ),
+      );
+    }
+    return rows;
+  }
 }
 
 class _HomeHeader extends StatelessWidget {
