@@ -1,6 +1,6 @@
 # Manual QA checklist (physical devices)
 
-The automated suite (`flutter test`, 478 tests) covers calculations, cache
+The automated suite (`flutter test`, 483 tests) covers calculations, cache
 keys, reminder plans, scheduler behaviour with fakes, and all screens with
 fake services. The items below depend on real OS behaviour, hardware or a Mac
 and must be checked manually before release.
@@ -67,6 +67,21 @@ and must be checked manually before release.
       share sheet with the expected text
 - [ ] The Qibla tab shows the compass/bearing (and Home has no compass card)
 - [ ] 12/24-hour, show Sunrise, Hijri offset and theme changes apply everywhere
+
+## System back navigation
+
+- [ ] On each bottom-bar tab other than Home (Qibla, Worship, Calendar,
+      Settings), press the Android back button and use the back gesture:
+      the app returns to **Home** and does not exit (test both button and
+      edge-swipe gesture on Android 13+ / predictive back)
+- [ ] On Home, back exits the app normally (or returns to the previous app)
+- [ ] From a pushed page (Home → Monthly view → Prayer Times, or Settings → a
+      sub-page), back pops that page to its parent first; from the parent
+      tab the next back goes Home
+- [ ] An open sheet/dialog (location chooser, option sheet, city picker)
+      closes on back without navigating away
+- [ ] The same back-to-Home behaviour works while the interface is in
+      Arabic (right-to-left)
 
 ## Location settings
 

@@ -30,6 +30,7 @@ provisional.
 | [0021](0021-home-dashboard-without-duplicates.md) | Focused Home dashboard — no duplicate prayer-times list or Qibla card |
 | [0022](0022-release-notification-resources.md) | Release builds keep notification icon/sounds (`keep.xml`) and re-check permission on resume |
 | [0023](0023-five-tab-shell-times-on-home.md) | Five-tab bottom bar (no Times tab), prayer times on Home, no default-location banner |
+| [0024](0024-back-to-home-from-tabs.md) | System back from any non-Home tab returns to Home instead of exiting |
 
 ## Related documents
 

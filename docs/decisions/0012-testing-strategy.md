@@ -58,9 +58,10 @@ and record any string that falls back to English (`SALAT_COLLECT=1`).
 | `fonts_settings_test.dart` | Fonts screen: live preview, one uniform list (Salat Signature + 12 font cards previewed in their own font), picking a font applies it uniformly to display and body and persists, tracking per font, Default restores Signature, legacy mixed pair shown + unifiable, Settings hub summary/navigation, fonts on Home/Qibla, painted dial family, Amiri kept for Arabic, small screen |
 | `themes_screen_test.dart` | Themes screen: live preview, System card, all nine swatches rendered in their own colours, applying every dark/light theme (palette, brightness, color scheme, hero gradient, persistence), System following device brightness, pre-selected stored theme, Settings hub navigation and app-wide propagation to Home/Qibla, small screen |
 | `worship_screen_test.dart` | Worship tab: prayer checklist/progress/streak/last-7-days/persistence, Ramadan-only Fasting Tracker, dhikr counter with target presets/custom target/chime/extra-tap/reset, returning-user restore, Duas filter+search+empty state, 99 Names name-of-day/search/show-all, bottom-bar navigation, small screen |
+| `back_navigation_test.dart` | System back (`popRoute`) from every bottom-bar tab returns Home instead of exiting and `PopScope.canPop` is false on non-Home tabs / true on Home, nav-bar switching then back, pushed sub-pages pop to their parent first (Settings → Language → Settings → Home), pushed Prayer Times page pops to Home, Arabic RTL tab back returns Home |
 | `language_screen_test.dart` | Language screen: live preview, English/العربية options and selection, instant RTL switch, Amiri applied to the Arabic interface, persistence and switch back, Settings hub summary, Arabic main tabs and prayer/date strings, tapping العربية updates the hub, small-screen Arabic scroll passes over all five tabs (Home now with the timetable), every settings sub-page and every Worship section with no overflow |
 
-At the time of writing the suite has **478 passing tests** (`flutter test
+At the time of writing the suite has **483 passing tests** (`flutter test
 --reporter expanded`), and `flutter analyze` reports no issues across `lib/`
 and `test/`. The harness loads every bundled font family with `FontLoader`
 before pumping the app so typography-dependent tests use real metrics.

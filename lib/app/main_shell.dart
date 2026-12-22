@@ -44,22 +44,39 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final language = SalatLanguageScope.of(context);
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.navBar,
-          border: Border(top: BorderSide(color: p.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          destinations: _destinations(language),
-          onDestinationSelected: (index) {
-            navigationShell.goBranch(
-              index,
-              initialLocation: index == navigationShell.currentIndex,
-            );
-          },
+    final isHome = navigationShell.currentIndex == 0;
+    return PopScope(
+      key: const ValueKey('main-shell-pop-scope'),
+      // System back / back gesture (Android) and the browser back button:
+      // - on any tab other than Home it returns to Home instead of closing
+      //   the app;
+      // - on Home it is not intercepted, so back exits normally.
+      // Pushed sub-pages (/times, settings sub-pages, sheets) sit above this
+      // shell and pop back to their parent first.
+      canPop: isHome,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (navigationShell.currentIndex != 0) {
+          navigationShell.goBranch(0);
+        }
+      },
+      child: Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.navBar,
+            border: Border(top: BorderSide(color: p.border)),
+          ),
+          child: NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            destinations: _destinations(language),
+            onDestinationSelected: (index) {
+              navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
+              );
+            },
+          ),
         ),
       ),
     );

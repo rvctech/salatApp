@@ -49,7 +49,10 @@ timetable and richer Hijri occasions.
   full calculation summary with Change/Edit shortcuts, and native sharing
   of daily or monthly timetables as text.
 - **Five-tab bottom bar** — Home · Qibla · Worship · Calendar · Settings.
-  There is no separate Times tab: prayer times live on Home.
+  There is no separate Times tab: prayer times live on Home. On any tab
+  other than Home, the Android back button / back gesture returns to Home
+  instead of exiting the app; pushed pages pop to their parent first, and
+  only back on Home exits.
 - **Qibla** — great-circle bearing and distance to the Kaaba, live true-north
   compass with heading/turn instructions, calibration guidance, and a
   compass-free north-up fallback when no sensor is available or permitted.
@@ -103,7 +106,7 @@ Other useful commands:
 
 ```powershell
 flutter analyze             # static analysis (lib + test)
-flutter test                # 478 unit + widget tests
+flutter test                # 483 unit + widget tests
 flutter test --reporter expanded
 flutter build apk --debug   # debug APK
 flutter build apk --release # release APK (see signing note below)
@@ -218,7 +221,7 @@ python tool/build_sounds.py <path-to-reference-adhan.mp3>       # needs Pillow-f
 ## Testing
 
 - `flutter analyze` → no issues (lib + tests).
-- `flutter test` → **478 passing tests**:
+- `flutter test` → **483 passing tests**:
   - unit tests for the calculation engine against Aladhan reference fixtures
     (±2 min, ±3 min Dhuhr), Qibla/angle math, Hijri offsets/events, next-prayer
     logic, cache keys/LRU/SQLite (via `sqflite_common_ffi`), reminder plans
@@ -244,7 +247,8 @@ python tool/build_sounds.py <path-to-reference-adhan.mp3>       # needs Pillow-f
     permission re-check on app resume), Themes (live
     preview, System + nine swatch cards, app-wide propagation), Fonts (live
     preview, one uniform list, default Salat Signature pairing, app-wide
-    propagation), Language (live preview, English/العربية switch, RTL, Amiri,
+    propagation), system back navigation (tab → Home, pushed page → parent,
+    Arabic RTL), Language (live preview, English/العربية switch, RTL, Amiri,
     persistence and Arabic small-screen passes over every tab and settings
     sub-page) and the Worship tab (Tracker, Fasting Tracker, Dhikr, Duas,
     99 Names).
