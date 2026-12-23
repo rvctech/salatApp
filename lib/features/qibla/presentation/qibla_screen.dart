@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../shared/widgets/localized_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/main_shell.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_fonts.dart';
 import '../../../app/theme/app_typography.dart';
@@ -30,7 +31,8 @@ class QiblaScreen extends ConsumerStatefulWidget {
   ConsumerState<QiblaScreen> createState() => _QiblaScreenState();
 }
 
-class _QiblaScreenState extends ConsumerState<QiblaScreen> {
+class _QiblaScreenState extends ConsumerState<QiblaScreen>
+    with WidgetsBindingObserver {
   CompassAvailabilityStatus? _availability;
   StreamSubscription<CompassReading>? _subscription;
   CompassReading? _reading;
@@ -44,16 +46,68 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
   /// ping.
   bool _alignedArmed = true;
 
+  /// The compass (and its alignment ping/vibration) must only run while
+  /// this tab is the visible one. The shell keeps hidden branches alive in
+  /// an IndexedStack, so without this gate the subscription survives tab
+  /// switches and keeps beeping from other screens.
+  bool _branchVisible = true;
+  bool _appResumed = true;
+
+  bool get _effectiveVisible => _branchVisible && _appResumed;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Future<void>.microtask(_initCompass);
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible =
+        ShellBranchScope.of(context) == ShellBranchScope.qiblaBranchIndex;
+    if (visible != _branchVisible) {
+      _branchVisible = visible;
+      _syncListening();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed != _appResumed) {
+      _appResumed = resumed;
+      _syncListening();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _subscription?.cancel();
     super.dispose();
+  }
+
+  /// Starts listening when visible and available, otherwise pauses. On
+  /// pause the ping is also disarmed, so returning to the tab while already
+  /// facing the Qibla does not beep until the phone is turned clearly away
+  /// and back.
+  void _syncListening() {
+    if (!_effectiveVisible) {
+      _pauseListening();
+    } else if (_availability == CompassAvailabilityStatus.available &&
+        _subscription == null) {
+      _startListening();
+    }
+  }
+
+  void _pauseListening() {
+    if (_subscription != null) {
+      _alignedArmed = false;
+      unawaited(_subscription!.cancel());
+      _subscription = null;
+    }
   }
 
   Future<void> _initCompass() async {
@@ -79,9 +133,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
       _availability = status;
       _checking = false;
     });
-    if (status == CompassAvailabilityStatus.available) {
-      _startListening();
-    }
+    _syncListening();
   }
 
   Future<void> _requestPermission() async {
@@ -101,18 +153,20 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
       _availability = status;
       _checking = false;
     });
-    if (status == CompassAvailabilityStatus.available) {
-      _startListening();
-    }
+    _syncListening();
   }
 
   void _startListening() {
+    if (!_effectiveVisible) return;
     _subscription?.cancel();
     final service = ref.read(compassServiceProvider);
     try {
       _subscription = service.headings().listen(
         (reading) {
-          if (!mounted) return;
+          // Defence in depth: never ping, vibrate or repaint while this
+          // tab is hidden, even if a sample was already in flight when
+          // the subscription was cancelled.
+          if (!mounted || !_effectiveVisible) return;
           final bearing = ref.read(qiblaBearingProvider);
           final nextHeading = _continuousHeading +
               shortestAngleDelta(_continuousHeading, reading.bestHeading);
@@ -664,9 +718,10 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
                   key: ValueKey('qibla-feedback-tip'),
                   icon: Icons.vibration_rounded,
                   text:
-                      'When the compass is live and you turn to face the Qibla, '
-                      'Salat vibrates once and plays a soft ping. You will hear '
-                      'it again only after turning away and back.',
+                      'While this screen is open, when you turn to face the '
+                      'Qibla Salat vibrates once and plays a soft ping. You will '
+                      'hear it again only after turning away and back — it never '
+                      'sounds from another screen.',
                 ),
                 const SizedBox(height: 6),
                 Text(

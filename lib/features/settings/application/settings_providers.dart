@@ -149,6 +149,16 @@ class SettingsController extends Notifier<AppSettings> {
     _commit(state.copyWith(alertSound: sound));
   }
 
+  void setAdhanVoice(AdhanVoice voice) {
+    _commit(state.copyWith(adhanVoice: voice));
+  }
+
+  /// Sets the alert sound and its adhan voice in one commit (used by the
+  /// combined Alert sound list, where each row is one voice+length choice).
+  void setAlertSoundAndVoice(AlertSound sound, AdhanVoice voice) {
+    _commit(state.copyWith(alertSound: sound, adhanVoice: voice));
+  }
+
   // ------------------------------------------------------- Appearance/Calendar
 
   void setThemePreference(AppThemePreference preference) {

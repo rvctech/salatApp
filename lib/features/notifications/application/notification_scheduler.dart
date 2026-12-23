@@ -92,6 +92,7 @@ class NotificationScheduler {
       reminders: settings.reminders,
       notificationsEnabled: enabled,
       alertSound: settings.alertSound,
+      adhanVoice: settings.adhanVoice,
       use24Hour: settings.use24Hour,
       fromDate: fromDate,
       engineVersion: _prayerService.calculator.engineVersion,
@@ -123,7 +124,11 @@ class NotificationScheduler {
 
     // replaceSchedule cancels all pending reminders first, so refreshing can
     // never leave duplicates behind.
-    await _service.replaceSchedule(plan, sound: settings.alertSound);
+    await _service.replaceSchedule(
+      plan,
+      sound: settings.alertSound,
+      adhanVoice: settings.adhanVoice,
+    );
     await _preferences.setString(signatureKey, signature);
     await _preferences.setInt(countKey, plan.length);
     await _preferences.setInt(
@@ -203,6 +208,7 @@ class NotificationScheduler {
     return _service.showTestNotification(
       style: style,
       sound: settings.alertSound,
+      adhanVoice: settings.adhanVoice,
     );
   }
 

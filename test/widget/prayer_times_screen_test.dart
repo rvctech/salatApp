@@ -239,6 +239,18 @@ void main() {
       await disposeApp(tester);
     });
 
+    testWidgets('the frozen day stub column tracks the table when scrolling', (tester) async {
+      final app = AppHarnessController(initialRoute: '/times');
+      await app.pump(tester);
+      await openMonthly(tester);
+
+      // (The table auto-scrolls to today, so the stub starts around Dec 22.)
+      // Scrolling the body to the last day scrolls the stub along with it.
+      await scrollTo(tester, find.byKey(const ValueKey('monthly-row-2026-12-31')));
+      expect(find.byKey(const ValueKey('monthly-day-2026-12-31')), findsOneWidget);
+      await disposeApp(tester);
+    });
+
     testWidgets('month navigation moves across the year boundary and back', (tester) async {
       final app = AppHarnessController(initialRoute: '/times');
       await app.pump(tester);
@@ -317,10 +329,8 @@ void main() {
       await app.pump(tester);
       await openMonthly(tester);
 
-      expect(
-        find.textContaining('Hours use 24-hour format.'),
-        findsNothing, // note is below the table; scroll to it
-      );
+      // The note is pinned below the table, so it is visible straight away.
+      expect(find.textContaining('Hours use 24-hour format.'), findsOneWidget);
       await scrollTo(tester, find.textContaining('Hours use 24-hour format.'));
       expect(find.textContaining('Hours use 24-hour format.'), findsOneWidget);
 

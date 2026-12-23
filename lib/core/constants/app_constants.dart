@@ -56,6 +56,89 @@ const String kIosSoundPing = 'ping.wav';
 const String kIosSoundAdhanShort = 'adhan_short.caf';
 const String kIosSoundAdhanFull = 'adhan_full.caf';
 
+/// Reciter/recording used for both the short and full adhan alert sounds.
+///
+/// The [classic] voice keeps the original file names (`adhan_short` /
+/// `adhan_full`) so existing installs and channels are unaffected. Every
+/// voice gets its own Android channel per length because channel sound
+/// settings are immutable once a channel is created.
+enum AdhanVoice {
+  classic(
+    'classic',
+    'Classic',
+    'The original Salat recording.',
+    shortAsset: 'sounds/adhan_short.mp3',
+    fullAsset: 'sounds/adhan_full.mp3',
+    rawShort: kRawSoundAdhanShort,
+    rawFull: kRawSoundAdhanFull,
+    iosShort: kIosSoundAdhanShort,
+    iosFull: kIosSoundAdhanFull,
+  ),
+  beautiful(
+    'beautiful',
+    'Beautiful Adhan',
+    'A sung, melodic adhan (CC0 recording).',
+    shortAsset: 'sounds/adhan_beautiful_short.mp3',
+    fullAsset: 'sounds/adhan_beautiful_full.mp3',
+    rawShort: 'adhan_beautiful_short',
+    rawFull: 'adhan_beautiful_full',
+    iosShort: 'adhan_beautiful_short.caf',
+    iosFull: 'adhan_beautiful_full.caf',
+  ),
+  sabah(
+    'sabah',
+    'Sabah Fakhry',
+    'The traditional public-domain recording — slow and stately.',
+    shortAsset: 'sounds/adhan_sabah_short.mp3',
+    fullAsset: 'sounds/adhan_sabah_full.mp3',
+    rawShort: 'adhan_sabah_short',
+    rawFull: 'adhan_sabah_full',
+    iosShort: 'adhan_sabah_short.caf',
+    iosFull: 'adhan_sabah_full.caf',
+  );
+
+  const AdhanVoice(
+    this.id,
+    this.label,
+    this.description, {
+    required this.shortAsset,
+    required this.fullAsset,
+    required this.rawShort,
+    required this.rawFull,
+    required this.iosShort,
+    required this.iosFull,
+  });
+
+  /// Stable identifier persisted in settings.
+  final String id;
+  final String label;
+  final String description;
+
+  /// Bundled asset path played for in-app previews of the short clip.
+  final String shortAsset;
+
+  /// Bundled asset path played for in-app previews of the full adhan.
+  final String fullAsset;
+
+  /// Android raw resource name for the short clip / full adhan.
+  final String rawShort;
+  final String rawFull;
+
+  /// iOS bundle file name for the short clip / full adhan.
+  final String iosShort;
+  final String iosFull;
+
+  /// Android channel id for this voice (one per length: channel sound
+  /// settings are immutable after creation).
+  String channelId({required bool full}) =>
+      'salat_reminders_adhan_${id}_${full ? 'full' : 'short'}_v1';
+
+  static AdhanVoice fromId(String? id) => values.firstWhere(
+    (voice) => voice.id == id,
+    orElse: () => AdhanVoice.classic,
+  );
+}
+
 /// Source attribution shown in About and the city picker.
 const String kGeoNamesAttribution =
     'City data from GeoNames (https://www.geonames.org/), licensed under '

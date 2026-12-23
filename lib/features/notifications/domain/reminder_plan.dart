@@ -150,6 +150,7 @@ String reminderPlanSignature({
   required Map<Prayer, PrayerReminder> reminders,
   required bool notificationsEnabled,
   required AlertSound alertSound,
+  AdhanVoice adhanVoice = AdhanVoice.classic,
   required bool use24Hour,
   required CalendarDate fromDate,
   required String engineVersion,
@@ -158,6 +159,7 @@ String reminderPlanSignature({
   final parts = <String>[
     'enabled=$notificationsEnabled',
     'sound=${alertSound.id}',
+    'voice=${adhanVoice.id}',
     'from=${fromDate.iso}',
     'horizon=$horizonDays',
     'engine=$engineVersion',

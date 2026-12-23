@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_fonts.dart';
+import 'app_tokens.dart';
 import 'app_typography.dart';
 
 /// Builds a Material 3 [ThemeData] for one of Salat's colour themes.
@@ -15,7 +16,11 @@ abstract final class AppTheme {
   static ThemeData forPalette(
     SalatPalette palette, {
     AppFontPair fonts = const AppFontPair(),
-  }) => _build(palette, palette.isDark ? Brightness.dark : Brightness.light, fonts);
+  }) => _build(
+    palette,
+    palette.isDark ? Brightness.dark : Brightness.light,
+    fonts,
+  );
 
   static ThemeData _build(
     SalatPalette p,
@@ -106,7 +111,7 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           side: BorderSide(color: p.border),
         ),
       ),
@@ -196,22 +201,19 @@ abstract final class AppTheme {
               : (p.isDark ? p.textMuted : p.surface),
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.primary
-              : p.surfaceAlt,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.surfaceAlt,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.primary
-              : p.border,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.border,
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? p.primary
-                : p.surface,
+            (states) =>
+                states.contains(WidgetState.selected) ? p.primary : p.surface,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
@@ -324,9 +326,8 @@ abstract final class AppTheme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.primary
-              : p.textMuted,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.textMuted,
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(

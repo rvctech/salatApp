@@ -177,8 +177,8 @@ class _NotificationSettingsScreenState
     controller.setPrayerReminder(prayer, update(current));
   }
 
-  /// Plays a preview of [sound] through the in-app sound service.
-  Future<void> _previewSound(AlertSound sound) async {
+  /// Plays a preview of one combined choice (`sound` in `voice`).
+  Future<void> _previewChoice(AlertSound sound, AdhanVoice voice) async {
     final player = ref.read(soundServiceProvider);
     await player.stopAdhan();
     if (!mounted) return;
@@ -186,17 +186,23 @@ class _NotificationSettingsScreenState
       case AlertSound.ping:
         await player.playPing();
       case AlertSound.adhanShort:
-        await player.playAdhanShort();
+        await player.playAdhanShort(voice: voice);
       case AlertSound.adhanFull:
-        await player.playAdhanFull();
+        await player.playAdhanFull(voice: voice);
     }
   }
 
-  void _selectAlertSound(AlertSound sound) {
-    ref.read(settingsControllerProvider.notifier).setAlertSound(sound);
-    // Hearing the choice immediately makes the difference between the short
-    // and full adhan obvious.
-    unawaited(_previewSound(sound));
+  /// Selects one combined Alert sound row: a length in a voice, or ping
+  /// (which keeps the previously chosen voice for later adhan rows).
+  /// Hearing the choice immediately makes voice/length differences obvious.
+  void _selectChoice(AlertSound sound, AdhanVoice voice) {
+    final effectiveVoice = sound == AlertSound.ping
+        ? ref.read(settingsControllerProvider).adhanVoice
+        : voice;
+    ref
+        .read(settingsControllerProvider.notifier)
+        .setAlertSoundAndVoice(sound, effectiveVoice);
+    unawaited(_previewChoice(sound, effectiveVoice));
   }
 
   @override
@@ -370,13 +376,45 @@ class _NotificationSettingsScreenState
             borderRadius: 22,
             child: Column(
               children: [
-                for (var i = 0; i < AlertSound.values.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, indent: 62),
-                  _AlertSoundRow(
-                    sound: AlertSound.values[i],
-                    selected: settings.alertSound == AlertSound.values[i],
-                    onSelect: () => _selectAlertSound(AlertSound.values[i]),
-                    onPreview: () => _previewSound(AlertSound.values[i]),
+                _AlertSoundOptionRow(
+                  rowId: 'ping',
+                  label: AlertSound.ping.label,
+                  description: AlertSound.ping.description,
+                  icon: Icons.graphic_eq_rounded,
+                  selected: settings.alertSound == AlertSound.ping,
+                  onSelect: () =>
+                      _selectChoice(AlertSound.ping, AdhanVoice.classic),
+                  onPreview: () =>
+                      _previewChoice(AlertSound.ping, AdhanVoice.classic),
+                ),
+                for (final voice in AdhanVoice.values) ...[
+                  const Divider(height: 1, indent: 12),
+                  _VoiceGroupHeader(label: voice.label),
+                  _AlertSoundOptionRow(
+                    rowId: '${voice.id}-short',
+                    label: '${AlertSound.adhanShort.label} · ${voice.label}',
+                    description: AlertSound.adhanShort.description,
+                    icon: Icons.campaign_outlined,
+                    selected:
+                        settings.alertSound == AlertSound.adhanShort &&
+                        settings.adhanVoice == voice,
+                    onSelect: () =>
+                        _selectChoice(AlertSound.adhanShort, voice),
+                    onPreview: () =>
+                        _previewChoice(AlertSound.adhanShort, voice),
+                  ),
+                  const Divider(height: 1, indent: 62),
+                  _AlertSoundOptionRow(
+                    rowId: '${voice.id}-full',
+                    label: '${AlertSound.adhanFull.label} · ${voice.label}',
+                    description: AlertSound.adhanFull.description,
+                    icon: Icons.campaign_rounded,
+                    selected:
+                        settings.alertSound == AlertSound.adhanFull &&
+                        settings.adhanVoice == voice,
+                    onSelect: () => _selectChoice(AlertSound.adhanFull, voice),
+                    onPreview: () =>
+                        _previewChoice(AlertSound.adhanFull, voice),
                   ),
                 ],
               ],
@@ -823,24 +861,56 @@ class _StyleOption extends StatelessWidget {
   }
 }
 
-class _AlertSoundRow extends StatelessWidget {
-  const _AlertSoundRow({
-    required this.sound,
+/// Small group heading inside the combined Alert sound card (one per
+/// adhan voice).
+class _VoiceGroupHeader extends StatelessWidget {
+  const _VoiceGroupHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: p.textMuted,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+            fontSize: 10.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One combined Alert sound choice: ping, or a short/full adhan in a
+/// specific voice. Tapping selects it (and previews it); the play button
+/// previews it without changing the selection.
+class _AlertSoundOptionRow extends StatelessWidget {
+  const _AlertSoundOptionRow({
+    required this.rowId,
+    required this.label,
+    required this.description,
+    required this.icon,
     required this.selected,
     required this.onSelect,
     required this.onPreview,
   });
 
-  final AlertSound sound;
+  final String rowId;
+  final String label;
+  final String description;
+  final IconData icon;
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onPreview;
-
-  IconData get _icon => switch (sound) {
-    AlertSound.ping => Icons.graphic_eq_rounded,
-    AlertSound.adhanShort => Icons.campaign_outlined,
-    AlertSound.adhanFull => Icons.campaign_rounded,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -850,7 +920,7 @@ class _AlertSoundRow extends StatelessWidget {
       children: [
         Expanded(
           child: InkWell(
-            key: ValueKey('alert-sound-${sound.id}'),
+            key: ValueKey('alert-sound-$rowId'),
             onTap: onSelect,
             borderRadius: BorderRadius.circular(16),
             child: Padding(
@@ -867,7 +937,7 @@ class _AlertSoundRow extends StatelessWidget {
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: Icon(
-                      _icon,
+                      icon,
                       size: 20,
                       color: selected ? p.accent : p.textSecondary,
                     ),
@@ -879,7 +949,7 @@ class _AlertSoundRow extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          sound.label,
+                          label,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
@@ -890,7 +960,7 @@ class _AlertSoundRow extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          sound.description,
+                          description,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: p.textMuted,
                             fontSize: 12,
@@ -918,8 +988,8 @@ class _AlertSoundRow extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(right: 4),
           child: IconButton(
-            key: ValueKey('preview-sound-${sound.id}'),
-            tooltip: tr('Preview ${sound.label}'),
+            key: ValueKey('preview-alert-sound-$rowId'),
+            tooltip: tr('Preview $label'),
             onPressed: onPreview,
             icon: Icon(
               Icons.play_circle_outline_rounded,

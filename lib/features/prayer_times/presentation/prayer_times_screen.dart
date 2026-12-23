@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../app/theme/app_fonts.dart';
-import '../../../app/theme/app_typography.dart';
 import '../../../core/services/share_service.dart';
 import '../../../core/utils/calendar_date.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/time_zone_utils.dart';
 import '../../../shared/models/saved_location.dart';
+import '../../../shared/widgets/animated_entrance.dart';
+import '../../../shared/widgets/responsive_content.dart';
 import '../../../shared/widgets/salat_background.dart';
 import '../../../shared/widgets/salat_card.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -24,6 +24,7 @@ import '../domain/prayer.dart';
 import '../domain/prayer_calculation.dart';
 import '../domain/prayer_day.dart';
 import '../domain/timetable_share.dart';
+import 'widgets/monthly_table.dart';
 import 'widgets/prayer_time_row.dart';
 
 enum _TimesView { daily, monthly }
@@ -134,116 +135,120 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
     final settings = ref.watch(settingsControllerProvider);
 
     return SalatBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 14, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  key: const ValueKey('times-back-button'),
-                  tooltip: tr('Back'),
-                  onPressed: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/home');
-                    }
-                  },
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Prayer Times',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${location.fullName} · calculated on this device',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: p.textMuted,
-                        ),
-                      ),
-                    ],
+      child: ResponsiveCenter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 14, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const ValueKey('times-back-button'),
+                    tooltip: tr('Back'),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/home');
+                      }
+                    },
+                    icon: const Icon(Icons.arrow_back_rounded),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('share-timetable-button'),
-                  tooltip: _view == _TimesView.daily
-                      ? tr("Share today's timetable")
-                      : tr('Share monthly timetable'),
-                  onPressed: _sharing ? null : _share,
-                  icon: _sharing
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: p.primary,
+                  const SizedBox(width: 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Prayer Times',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
                           ),
-                        )
-                      : const Icon(Icons.ios_share_rounded),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: SegmentedButton<_TimesView>(
-              key: const ValueKey('times-view-toggle'),
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              segments: const [
-                ButtonSegment(
-                  value: _TimesView.daily,
-                  label: Text('Daily'),
-                  icon: Icon(Icons.today_rounded, size: 18),
-                ),
-                ButtonSegment(
-                  value: _TimesView.monthly,
-                  label: Text('Monthly'),
-                  icon: Icon(Icons.calendar_view_month_rounded, size: 18),
-                ),
-              ],
-              selected: {_view},
-              onSelectionChanged: (selection) {
-                setState(() => _view = selection.first);
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _view == _TimesView.daily
-                ? _DailyTimesView(
-                    location: location,
-                    settings: settings,
-                    onEditCalculation: () =>
-                        context.push('/settings/calculation'),
-                    onEditAdjustments: () => context.push('/settings/adjustments'),
-                  )
-                : _MonthlyTimesView(
-                    location: location,
-                    settings: settings,
-                    month: _displayedMonth(),
-                    currentMonth: _currentMonth(),
-                    onMonthChanged: (month) =>
-                        setState(() => _selectedMonth = month),
-                    onJumpToCurrent: () => setState(() => _selectedMonth = null),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${location.fullName} · calculated on this device',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: p.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-          ),
-        ],
+                  IconButton(
+                    key: const ValueKey('share-timetable-button'),
+                    tooltip: _view == _TimesView.daily
+                        ? tr("Share today's timetable")
+                        : tr('Share monthly timetable'),
+                    onPressed: _sharing ? null : _share,
+                    icon: _sharing
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: p.primary,
+                            ),
+                          )
+                        : const Icon(Icons.ios_share_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: SegmentedButton<_TimesView>(
+                key: const ValueKey('times-view-toggle'),
+                showSelectedIcon: false,
+                expandedInsets: EdgeInsets.zero,
+                segments: const [
+                  ButtonSegment(
+                    value: _TimesView.daily,
+                    label: Text('Daily'),
+                    icon: Icon(Icons.today_rounded, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: _TimesView.monthly,
+                    label: Text('Monthly'),
+                    icon: Icon(Icons.calendar_view_month_rounded, size: 18),
+                  ),
+                ],
+                selected: {_view},
+                onSelectionChanged: (selection) {
+                  setState(() => _view = selection.first);
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _view == _TimesView.daily
+                  ? _DailyTimesView(
+                      location: location,
+                      settings: settings,
+                      onEditCalculation: () =>
+                          context.push('/settings/calculation'),
+                      onEditAdjustments: () =>
+                          context.push('/settings/adjustments'),
+                    )
+                  : _MonthlyTimesView(
+                      location: location,
+                      settings: settings,
+                      month: _displayedMonth(),
+                      currentMonth: _currentMonth(),
+                      onMonthChanged: (month) =>
+                          setState(() => _selectedMonth = month),
+                      onJumpToCurrent: () =>
+                          setState(() => _selectedMonth = null),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -393,7 +398,10 @@ class _DailyTimesView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 _SummaryLine(label: 'Method', value: method.name),
-                _SummaryLine(label: 'Fajr / Isha', value: method.fajrIshaSummary),
+                _SummaryLine(
+                  label: 'Fajr / Isha',
+                  value: method.fajrIshaSummary,
+                ),
                 _SummaryLine(
                   label: 'Asr',
                   value: config.asrMethod == AsrMethod.hanafi
@@ -429,7 +437,11 @@ class _DailyTimesView extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.offline_bolt_outlined, size: 14, color: p.accent),
+                    Icon(
+                      Icons.offline_bolt_outlined,
+                      size: 14,
+                      color: p.accent,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -460,18 +472,22 @@ class _DailyTimesView extends ConsumerWidget {
     PrayerCalculationConfig config,
   ) {
     final rows = <Widget>[];
+    var rowIndex = 0;
     for (final prayer in Prayer.timetableOrder) {
       if (prayer == Prayer.sunrise) {
         if (!settings.showSunrise) continue;
         final sunrise = day.sunrise;
         rows.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SunriseInfoRow(
-              time: sunrise,
-              use24Hour: settings.use24Hour,
-              adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
-              passed: sunrise != null && !sunrise.isAfter(now),
+          EntranceFade(
+            index: rowIndex++,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SunriseInfoRow(
+                time: sunrise,
+                use24Hour: settings.use24Hour,
+                adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
+                passed: sunrise != null && !sunrise.isAfter(now),
+              ),
             ),
           ),
         );
@@ -481,16 +497,19 @@ class _DailyTimesView extends ConsumerWidget {
       final isNext = next?.prayer == prayer;
       final isPassed = time != null && !time.isAfter(now) && !isNext;
       rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PrayerTimeRow(
-            prayer: prayer,
-            time: time,
-            use24Hour: settings.use24Hour,
-            isNext: isNext,
-            isPassed: isPassed,
-            dimmed: isPassed,
-            adjustmentMinutes: config.adjustments.forPrayer(prayer),
+        EntranceFade(
+          index: rowIndex++,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PrayerTimeRow(
+              prayer: prayer,
+              time: time,
+              use24Hour: settings.use24Hour,
+              isNext: isNext,
+              isPassed: isPassed,
+              dimmed: isPassed,
+              adjustmentMinutes: config.adjustments.forPrayer(prayer),
+            ),
           ),
         ),
       );
@@ -675,280 +694,27 @@ class _MonthlyTimesView extends ConsumerWidget {
                   'Please try again.',
               onRetry: () => ref.invalidate(monthPrayerDaysProvider(month)),
             ),
-            data: (days) => ListView(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
-              children: [
-                _MonthlyTable(
-                  month: month,
-                  days: days,
-                  today: today,
-                  next: next,
-                  use24Hour: settings.use24Hour,
-                  showSunrise: settings.showSunrise,
-                  adjustments: config.adjustments,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 14, color: p.textMuted),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Times are calculated for ${location.fullName} and '
-                        'follow your current calculation settings. '
-                        'Hours use ${settings.use24Hour ? '24-hour' : '12-hour'} '
-                        'format.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: p.textMuted,
-                          fontSize: 11.5,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            data: (days) => Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+              child: MonthlyTable(
+                key: ValueKey('monthly-table-${month.year}-${month.month}'),
+                days: days,
+                todayDate: today,
+                next: next,
+                use24Hour: settings.use24Hour,
+                showSunrise: settings.showSunrise,
+                adjustments: config.adjustments,
+                hijriOffset: settings.hijriOffset,
+                footerText:
+                    'Times are calculated for ${location.fullName} and '
+                    'follow your current calculation settings. '
+                    'Hours use ${settings.use24Hour ? '24-hour' : '12-hour'} '
+                    'format.',
+              ),
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MonthlyTable extends StatelessWidget {
-  const _MonthlyTable({
-    required this.month,
-    required this.days,
-    required this.today,
-    required this.next,
-    required this.use24Hour,
-    required this.showSunrise,
-    required this.adjustments,
-  });
-
-  final MonthKey month;
-  final List<PrayerDay> days;
-  final CalendarDate today;
-  final NextPrayerInfo? next;
-  final bool use24Hour;
-  final bool showSunrise;
-  final PrayerAdjustments adjustments;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final prayers = [
-      for (final prayer in Prayer.timetableOrder)
-        if (prayer != Prayer.sunrise || showSunrise) prayer,
-    ];
-    const dayWidth = 46.0;
-
-    return SalatCard(
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-      borderRadius: 22,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final available = constraints.maxWidth;
-          final timeWidth = ((available - dayWidth) / prayers.length).clamp(
-            46.0,
-            72.0,
-          );
-          final totalWidth = dayWidth + timeWidth * prayers.length;
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: totalWidth < available ? available : totalWidth,
-              child: Column(
-                children: [
-                  // Header row
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: totalWidth < available
-                              ? dayWidth + (available - totalWidth) / 2
-                              : dayWidth,
-                          child: Text(
-                            'Day',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: p.textMuted,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 10.5,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                        for (final prayer in prayers)
-                          SizedBox(
-                            width: timeWidth,
-                            child: Text(
-                              prayer == Prayer.sunrise
-                                  ? 'Sunrise'
-                                  : prayer.displayName,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: next?.prayer == prayer
-                                    ? (p.isDark ? p.gold : p.accent)
-                                    : p.textMuted,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10.5,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: p.divider),
-                  for (final day in days)
-                    _MonthlyRow(
-                      day: day,
-                      isToday: day.date.isSameDay(today),
-                      isPast: day.date.isBefore(today),
-                      next: next,
-                      prayers: prayers,
-                      use24Hour: use24Hour,
-                      adjustments: adjustments,
-                      dayWidth: dayWidth,
-                      timeWidth: timeWidth,
-                      leadingPad: totalWidth < available
-                          ? (available - totalWidth) / 2
-                          : 0,
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _MonthlyRow extends StatelessWidget {
-  const _MonthlyRow({
-    required this.day,
-    required this.isToday,
-    required this.isPast,
-    required this.next,
-    required this.prayers,
-    required this.use24Hour,
-    required this.adjustments,
-    required this.dayWidth,
-    required this.timeWidth,
-    required this.leadingPad,
-  });
-
-  final PrayerDay day;
-  final bool isToday;
-  final bool isPast;
-  final NextPrayerInfo? next;
-  final List<Prayer> prayers;
-  final bool use24Hour;
-  final PrayerAdjustments adjustments;
-  final double dayWidth;
-  final double timeWidth;
-  final double leadingPad;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final date = day.date;
-    return Container(
-      key: ValueKey('monthly-row-${date.iso}'),
-      padding: EdgeInsets.only(left: leadingPad),
-      decoration: BoxDecoration(
-        color: isToday
-            ? (p.isDark
-                  ? p.gold.withValues(alpha: 0.10)
-                  : p.accent.withValues(alpha: 0.08))
-            : null,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: dayWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${date.day}',
-                    style: TextStyle(
-                      fontFamily: context.fonts.displayFamily,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: isToday
-                          ? (p.isDark ? p.gold : p.accent)
-                          : (isPast ? p.textSecondary : p.textPrimary),
-                      fontFeatures: AppTypography.tabularFigures,
-                    ),
-                  ),
-                  Text(
-                    weekdayShortName(date.weekday),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 9.5,
-                      color: p.textMuted,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          for (final prayer in prayers)
-            Expanded(
-              child: SizedBox(
-                width: timeWidth,
-                child: _cell(context, prayer),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cell(BuildContext context, Prayer prayer) {
-    final p = context.palette;
-    final time = day.timeFor(prayer);
-    final isNextCell =
-        isToday && next != null && next!.prayer == prayer && !next!.isTomorrow;
-    final isSunrise = prayer == Prayer.sunrise;
-    final adjusted = adjustments.forPrayer(prayer) != 0;
-    final color = isNextCell
-        ? (p.isDark ? p.gold : p.accent)
-        : isSunrise
-        ? p.textMuted
-        : (isPast ? p.textSecondary : p.textPrimary);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 8),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          time == null ? '—' : formatClock(time, use24Hour: use24Hour),
-          key: ValueKey('monthly-cell-${day.date.iso}-${prayer.key}'),
-          style: TextStyle(
-            fontFamily: context.fonts.displayFamily,
-            fontSize: 12.5,
-            fontWeight: isNextCell || isToday
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: color,
-            fontFeatures: AppTypography.tabularFigures,
-            decoration: adjusted ? TextDecoration.underline : null,
-            decorationColor: p.accent.withValues(alpha: 0.6),
-            decorationThickness: 1.2,
-          ),
-        ),
-      ),
     );
   }
 }

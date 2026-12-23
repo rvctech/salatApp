@@ -66,7 +66,9 @@ class _DhikrTabState extends ConsumerState<DhikrTab> {
                   IconBadge(
                     icon: Icons.repeat_rounded,
                     color: p.gold,
-                    background: p.gold.withValues(alpha: p.isDark ? 0.15 : 0.18),
+                    background: p.gold.withValues(
+                      alpha: p.isDark ? 0.15 : 0.18,
+                    ),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -239,68 +241,81 @@ class _DhikrTabState extends ConsumerState<DhikrTab> {
               const SizedBox(height: 18),
               // -------------------------------------------------- count button
               Center(
-                child: Semantics(
-                  button: true,
-                  label: complete
-                      ? 'Count, currently ${state.count}, target reached'
-                      : 'Count, currently ${state.count} of ${state.target}',
-                  child: Material(
-                    color: complete
-                        ? p.success.withValues(alpha: p.isDark ? 0.16 : 0.14)
-                        : p.primary.withValues(alpha: p.isDark ? 0.16 : 0.14),
-                    shape: CircleBorder(
-                      side: BorderSide(
-                        color: complete ? p.success : p.primary,
-                        width: 2.6,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('dhikr-tap-${state.count}'),
+                  tween: Tween<double>(
+                    begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0.965,
+                    end: 1,
+                  ),
+                  duration: const Duration(milliseconds: 150),
+                  curve: Curves.easeOut,
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: Semantics(
+                    button: true,
+                    label: complete
+                        ? 'Count, currently ${state.count}, target reached'
+                        : 'Count, currently ${state.count} of ${state.target}',
+                    child: Material(
+                      color: complete
+                          ? p.success.withValues(alpha: p.isDark ? 0.16 : 0.14)
+                          : p.primary.withValues(alpha: p.isDark ? 0.16 : 0.14),
+                      shape: CircleBorder(
+                        side: BorderSide(
+                          color: complete ? p.success : p.primary,
+                          width: 2.6,
+                        ),
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey('dhikr-count-button'),
-                      customBorder: const CircleBorder(),
-                      onTap: controller.increment,
-                      child: SizedBox(
-                        width: 188,
-                        height: 188,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              formatNumber(state.count),
-                              key: const ValueKey('dhikr-count'),
-                              style: TextStyle(
-                                fontFamily: context.fonts.displayFamily,
-                                fontSize: 56,
-                                fontWeight: FontWeight.w700,
-                                height: 1.05,
-                                color: complete
-                                    ? p.success
-                                    : (p.isDark ? p.gold : p.accent),
-                                fontFeatures: AppTypography.tabularFigures,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 22),
-                              child: Text(
-                                complete
-                                    ? 'target ${formatNumber(state.target)}'
-                                          '${state.extra > 0 ? ' · +${formatNumber(state.extra)} extra' : ''}'
-                                    : 'of ${formatNumber(state.target)} · tap',
-                                key: const ValueKey('dhikr-count-caption'),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: theme.textTheme.labelSmall?.copyWith(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: const ValueKey('dhikr-count-button'),
+                        customBorder: const CircleBorder(),
+                        onTap: controller.increment,
+                        child: SizedBox(
+                          width: 188,
+                          height: 188,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                formatNumber(state.count),
+                                key: const ValueKey('dhikr-count'),
+                                style: TextStyle(
+                                  fontFamily: context.fonts.displayFamily,
+                                  fontSize: 56,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.05,
                                   color: complete
                                       ? p.success
-                                      : p.textSecondary,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.8,
+                                      : (p.isDark ? p.gold : p.accent),
+                                  fontFeatures: AppTypography.tabularFigures,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                ),
+                                child: Text(
+                                  complete
+                                      ? 'target ${formatNumber(state.target)}'
+                                            '${state.extra > 0 ? ' · +${formatNumber(state.extra)} extra' : ''}'
+                                      : 'of ${formatNumber(state.target)} · tap',
+                                  key: const ValueKey('dhikr-count-caption'),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: complete
+                                        ? p.success
+                                        : p.textSecondary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -310,12 +325,22 @@ class _DhikrTabState extends ConsumerState<DhikrTab> {
               const SizedBox(height: 16),
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  key: const ValueKey('dhikr-progress'),
-                  value: state.progress,
-                  minHeight: 8,
-                  backgroundColor: p.surfaceAlt,
-                  color: complete ? p.success : p.primary,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: state.progress,
+                    end: state.progress,
+                  ),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    key: const ValueKey('dhikr-progress'),
+                    value: value.clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor: p.surfaceAlt,
+                    color: complete ? p.success : p.primary,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

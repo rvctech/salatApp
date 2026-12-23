@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_fonts.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/animated_entrance.dart';
 import '../../../../shared/widgets/salat_card.dart';
 import '../../../prayer_times/application/prayer_providers.dart';
 import '../../../prayer_times/domain/prayer.dart';
@@ -42,7 +43,9 @@ class TrackerTab extends ConsumerWidget {
                   IconBadge(
                     icon: Icons.task_alt_rounded,
                     color: p.gold,
-                    background: p.gold.withValues(alpha: p.isDark ? 0.15 : 0.18),
+                    background: p.gold.withValues(
+                      alpha: p.isDark ? 0.15 : 0.18,
+                    ),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -106,18 +109,21 @@ class TrackerTab extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               for (final prayer in Prayer.salahPrayers)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _PrayerToggleRow(
-                    prayer: prayer,
-                    done: state.isDone(prayer),
-                    timeLabel: todayTimes?.timeFor(prayer) == null
-                        ? null
-                        : formatClock(
-                            todayTimes!.timeFor(prayer)!,
-                            use24Hour: use24Hour,
-                          ),
-                    onTap: () => controller.toggle(prayer),
+                EntranceFade(
+                  index: Prayer.salahPrayers.indexOf(prayer),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _PrayerToggleRow(
+                      prayer: prayer,
+                      done: state.isDone(prayer),
+                      timeLabel: todayTimes?.timeFor(prayer) == null
+                          ? null
+                          : formatClock(
+                              todayTimes!.timeFor(prayer)!,
+                              use24Hour: use24Hour,
+                            ),
+                      onTap: () => controller.toggle(prayer),
+                    ),
                   ),
                 ),
               const SizedBox(height: 10),
@@ -196,14 +202,20 @@ class _PrayerToggleRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Container(
+              AnimatedContainer(
                 width: 30,
                 height: 30,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
                 decoration: BoxDecoration(
                   color: done ? p.primary : Colors.transparent,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: done ? p.primary : p.textMuted.withValues(alpha: 0.6),
+                    color: done
+                        ? p.primary
+                        : p.textMuted.withValues(alpha: 0.6),
                     width: 1.6,
                   ),
                 ),
@@ -217,9 +229,7 @@ class _PrayerToggleRow extends StatelessWidget {
               Icon(
                 prayerIcon(prayer),
                 size: 18,
-                color: done
-                    ? (p.isDark ? p.gold : p.goldInk)
-                    : p.textMuted,
+                color: done ? (p.isDark ? p.gold : p.goldInk) : p.textMuted,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -293,7 +303,9 @@ class _TrackerDayCell extends StatelessWidget {
         key: ValueKey('tracker-day-${day.date.iso}'),
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
-          color: day.isToday ? p.gold.withValues(alpha: p.isDark ? 0.12 : 0.18) : p.surfaceAlt.withValues(alpha: 0.5),
+          color: day.isToday
+              ? p.gold.withValues(alpha: p.isDark ? 0.12 : 0.18)
+              : p.surfaceAlt.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(13),
           border: Border.all(
             color: day.isToday ? p.gold.withValues(alpha: 0.6) : p.border,
@@ -316,7 +328,10 @@ class _TrackerDayCell extends StatelessWidget {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: badgeColor, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: badgeColor,
+                shape: BoxShape.circle,
+              ),
               child: Text(
                 '${day.doneCount}',
                 style: TextStyle(

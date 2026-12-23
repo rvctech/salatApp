@@ -70,6 +70,7 @@ class _FakeNotificationService implements NotificationService {
   Future<void> replaceSchedule(
     List<PlannedReminder> reminders, {
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     replaceCalls++;
     lastAlertSound = sound;
@@ -98,6 +99,7 @@ class _FakeNotificationService implements NotificationService {
   Future<bool> showTestNotification({
     required ReminderStyle style,
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     lastTestStyle = style;
     lastTestSound = sound;

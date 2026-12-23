@@ -210,7 +210,8 @@ class SettingsScreen extends ConsumerWidget {
     final location = settings.activeLocation;
     final now = ref.watch(nowProvider);
     final online = ref.watch(onlineStatusProvider).asData?.value ?? true;
-    final version = ref.watch(appVersionProvider).asData?.value ?? kAppVersionFallback;
+    final version =
+        ref.watch(appVersionProvider).asData?.value ?? kAppVersionFallback;
     final config = settings.calculation;
     final method = calculationMethodById(config.methodId);
     final zoneLabel = timeZoneDisplayLabel(location.timeZoneId, now);
@@ -235,7 +236,9 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Everything is stored on this device',
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.textMuted),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -252,6 +255,41 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
           ],
+          _SettingsGroup(
+            title: 'At a glance',
+            children: [
+              SettingTile(
+                icon: Icons.location_on_rounded,
+                iconColor: p.gold,
+                title: 'Location · ${location.fullName}',
+                subtitle: zoneLabel,
+                onTap: () => context.push('/settings/location'),
+              ),
+              SettingTile(
+                icon: Icons.calculate_outlined,
+                title: 'Method · ${method.name}',
+                subtitle:
+                    '${config.asrMethod.label} · ${method.fajrIshaSummary}',
+                onTap: () => context.push('/settings/calculation'),
+              ),
+              SettingTile(
+                icon: Icons.notifications_active_outlined,
+                title: settings.notificationsEnabled
+                    ? 'Reminders on'
+                    : 'Reminders off',
+                subtitle: settings.notificationsEnabled
+                    ? 'Tap to turn reminders off'
+                    : 'Tap to turn reminders on',
+                showChevron: false,
+                onTap: () => _toggleReminders(context, ref),
+                trailing: Switch(
+                  key: const ValueKey('settings-summary-reminders-switch'),
+                  value: settings.notificationsEnabled,
+                  onChanged: (_) => _toggleReminders(context, ref),
+                ),
+              ),
+            ],
+          ),
           _SettingsGroup(
             title: 'Location',
             children: [
@@ -463,46 +501,89 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-class _SettingsGroup extends StatelessWidget {
+class _SettingsGroup extends StatefulWidget {
   const _SettingsGroup({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
 
   @override
+  State<_SettingsGroup> createState() => _SettingsGroupState();
+}
+
+class _SettingsGroupState extends State<_SettingsGroup> {
+  bool _expanded = true;
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
     final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      rows.add(children[i]);
-      if (i < children.length - 1) rows.add(const SettingDivider());
+    for (var i = 0; i < widget.children.length; i++) {
+      rows.add(widget.children[i]);
+      if (i < widget.children.length - 1) rows.add(const SettingDivider());
     }
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-            child: Text(
-              title.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: p.textMuted,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                fontSize: 11,
+          Semantics(
+            button: true,
+            expanded: _expanded,
+            label: '${widget.title} section',
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.title.toUpperCase(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: p.textMuted,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 18,
+                        color: p.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          SalatCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            borderRadius: 22,
-            child: Column(children: rows),
+          AnimatedSize(
+            duration: disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? SalatCard(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    borderRadius: 22,
+                    child: Column(children: rows),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
     );
   }
 }
-

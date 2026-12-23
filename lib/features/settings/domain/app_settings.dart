@@ -142,7 +142,7 @@ enum AlertSound {
   adhanFull(
     'adhanFull',
     'Full adhan',
-    'The complete call to prayer, about 1 min 26 s.',
+    'The complete call to prayer in the chosen adhan voice.',
   );
 
   const AlertSound(this.id, this.label, this.description);
@@ -237,6 +237,7 @@ class AppSettings {
     this.calculation = const PrayerCalculationConfig(),
     this.notificationsEnabled = false,
     this.alertSound = AlertSound.ping,
+    this.adhanVoice = AdhanVoice.classic,
     this.reminders = const {},
     this.onboardingComplete = false,
     this.activeLocation = SavedLocation.nairobiDefault,
@@ -261,6 +262,9 @@ class AppSettings {
 
   /// Sound used for reminders whose style is [ReminderStyle.sound].
   final AlertSound alertSound;
+
+  /// Reciter/recording used when [alertSound] is an adhan (short or full).
+  final AdhanVoice adhanVoice;
 
   /// Per-prayer reminders. Any prayer missing from the map uses
   /// [defaultReminderFor].
@@ -308,6 +312,7 @@ class AppSettings {
     PrayerCalculationConfig? calculation,
     bool? notificationsEnabled,
     AlertSound? alertSound,
+    AdhanVoice? adhanVoice,
     Map<Prayer, PrayerReminder>? reminders,
     bool? onboardingComplete,
     SavedLocation? activeLocation,
@@ -334,6 +339,7 @@ class AppSettings {
       calculation: calculation ?? this.calculation,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       alertSound: alertSound ?? this.alertSound,
+      adhanVoice: adhanVoice ?? this.adhanVoice,
       reminders: reminders ?? this.reminders,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       activeLocation: activeLocation ?? this.activeLocation,
@@ -365,6 +371,7 @@ class AppSettings {
     },
     'notificationsEnabled': notificationsEnabled,
     'alertSound': alertSound.id,
+    'adhanVoice': adhanVoice.id,
     'reminders': {
       for (final entry in reminders.entries) entry.key.key: entry.value.toJson(),
     },
@@ -499,6 +506,9 @@ class AppSettings {
           : defaults.notificationsEnabled,
       alertSound: AlertSound.fromId(
         json['alertSound'] is String ? json['alertSound'] as String : null,
+      ),
+      adhanVoice: AdhanVoice.fromId(
+        json['adhanVoice'] is String ? json['adhanVoice'] as String : null,
       ),
       reminders: reminders,
       onboardingComplete: json['onboardingComplete'] is bool

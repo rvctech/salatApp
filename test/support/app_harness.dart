@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:salat/app/app.dart';
 import 'package:salat/app/theme/app_fonts.dart';
+import 'package:salat/core/constants/app_constants.dart';
 import 'package:salat/core/l10n/app_language.dart';
 import 'package:salat/core/providers/core_providers.dart';
 import 'package:salat/core/services/connectivity_service.dart';
@@ -56,6 +57,8 @@ class FakeNotificationService implements NotificationService {
   int testNotifications = 0;
   ReminderStyle? lastTestStyle;
   AlertSound? lastTestSound;
+  AdhanVoice? lastTestAdhanVoice;
+  AdhanVoice lastAdhanVoice = AdhanVoice.classic;
   AlertSound lastAlertSound = AlertSound.ping;
   List<AlertSound> scheduleSounds = [];
   List<PlannedReminder> lastPlan = const [];
@@ -96,9 +99,11 @@ class FakeNotificationService implements NotificationService {
   Future<void> replaceSchedule(
     List<PlannedReminder> reminders, {
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     replaceCalls++;
     lastAlertSound = sound;
+    lastAdhanVoice = adhanVoice;
     scheduleSounds.add(sound);
     lastPlan = List.of(reminders);
   }
@@ -112,10 +117,12 @@ class FakeNotificationService implements NotificationService {
   Future<bool> showTestNotification({
     required ReminderStyle style,
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     testNotifications++;
     lastTestStyle = style;
     lastTestSound = sound;
+    lastTestAdhanVoice = adhanVoice;
     return true;
   }
 
@@ -205,6 +212,7 @@ class FakeShareService implements ShareService {
 }
 
 class FakeSoundService implements SoundService {
+  AdhanVoice lastAdhanVoice = AdhanVoice.classic;
   int pingCalls = 0;
   int chimeCalls = 0;
   int adhanShortCalls = 0;
@@ -228,15 +236,17 @@ class FakeSoundService implements SoundService {
   }
 
   @override
-  Future<void> playAdhanShort() async {
+  Future<void> playAdhanShort({AdhanVoice voice = AdhanVoice.classic}) async {
     adhanShortCalls++;
-    calls.add('adhanShort');
+    lastAdhanVoice = voice;
+    calls.add('adhanShort:${voice.id}');
   }
 
   @override
-  Future<void> playAdhanFull() async {
+  Future<void> playAdhanFull({AdhanVoice voice = AdhanVoice.classic}) async {
     adhanFullCalls++;
-    calls.add('adhanFull');
+    lastAdhanVoice = voice;
+    calls.add('adhanFull:${voice.id}');
   }
 
   @override

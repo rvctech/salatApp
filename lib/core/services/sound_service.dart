@@ -1,6 +1,8 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../constants/app_constants.dart';
+
 /// Bundled sound asset paths (declared under `assets/sounds/`).
 abstract final class SoundAssets {
   static const String ping = 'sounds/ping.wav';
@@ -14,8 +16,12 @@ abstract final class SoundAssets {
 abstract interface class SoundService {
   Future<void> playPing();
   Future<void> playChime();
-  Future<void> playAdhanShort();
-  Future<void> playAdhanFull();
+
+  /// Plays the opening-takbir clip in [voice] (classic by default).
+  Future<void> playAdhanShort({AdhanVoice voice = AdhanVoice.classic});
+
+  /// Plays the complete adhan in [voice] (classic by default).
+  Future<void> playAdhanFull({AdhanVoice voice = AdhanVoice.classic});
 
   /// Stops any adhan preview that is currently playing.
   Future<void> stopAdhan();
@@ -52,15 +58,15 @@ class AudioPlayersSoundService implements SoundService {
   }
 
   @override
-  Future<void> playAdhanShort() {
+  Future<void> playAdhanShort({AdhanVoice voice = AdhanVoice.classic}) {
     final player = _adhanPlayer ??= AudioPlayer();
-    return _play(player, SoundAssets.adhanShort);
+    return _play(player, voice.shortAsset);
   }
 
   @override
-  Future<void> playAdhanFull() {
+  Future<void> playAdhanFull({AdhanVoice voice = AdhanVoice.classic}) {
     final player = _adhanPlayer ??= AudioPlayer();
-    return _play(player, SoundAssets.adhanFull);
+    return _play(player, voice.fullAsset);
   }
 
   @override

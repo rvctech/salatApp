@@ -12,6 +12,8 @@ import '../../../core/services/connectivity_service.dart';
 import '../../../core/utils/calendar_date.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/saved_location.dart';
+import '../../../shared/widgets/animated_entrance.dart';
+import '../../../shared/widgets/responsive_content.dart';
 import '../../../shared/widgets/salat_background.dart';
 import '../../../shared/widgets/salat_card.dart';
 import '../../../shared/widgets/salat_mark.dart';
@@ -114,64 +116,69 @@ class HomeScreen extends ConsumerWidget {
     );
 
     return SalatBackground(
-      child: ListView(
-        key: const ValueKey('home-scroll'),
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
-        children: [
-          _HomeHeader(
-            location: location,
-            onLocationTap: () => _chooseLocation(context, ref),
-          ),
-          const SizedBox(height: 14),
-          _DateBlock(today: today, hijri: hijri),
-          // No default-location notice here: the location chip at the top
-          // already shows the city and a "Default" pill. Only the offline
-          // notice remains as an informational banner.
-          if (!online) ...[
-            const SizedBox(height: 12),
-            InlineNotice(
-              key: const ValueKey('offline-notice'),
-              icon: Icons.cloud_off_rounded,
-              color: p.warning,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              message:
-                  "You're offline. Salat keeps working — prayer times, the "
-                  'Qibla bearing and the Hijri calendar are all calculated or '
-                  'stored on your device.',
+      child: ResponsiveCenter(
+        child: ListView(
+          key: const ValueKey('home-scroll'),
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
+          children: [
+            _HomeHeader(
+              location: location,
+              onLocationTap: () => _chooseLocation(context, ref),
             ),
-          ],
-          const SizedBox(height: 16),
-          todayAsync.when(
-            loading: () => const SalatCard(
-              padding: EdgeInsets.symmetric(vertical: 36),
-              child: LoadingView(message: 'Calculating prayer times…'),
-            ),
-            error: (error, _) => SalatCard(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: ErrorView(
-                title: 'Could not calculate prayer times',
+            const SizedBox(height: 10),
+            _DateBlock(today: today, hijri: hijri),
+            // No default-location notice here: the location chip at the top
+            // already shows the city and a "Default" pill. Only the offline
+            // notice remains as an informational banner.
+            if (!online) ...[
+              const SizedBox(height: 12),
+              InlineNotice(
+                key: const ValueKey('offline-notice'),
+                icon: Icons.cloud_off_rounded,
+                color: p.warning,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 message:
-                    'Something went wrong while calculating today’s times. '
-                    'Your location and settings are safe — try again.',
-                compact: true,
-                onRetry: () {
-                  ref.invalidate(todayPrayerDayProvider);
-                  ref.invalidate(tomorrowPrayerDayProvider);
-                  ref.invalidate(yesterdayPrayerDayProvider);
-                },
+                    "You're offline. Salat keeps working — prayer times, the "
+                    'Qibla bearing and the Hijri calendar are all calculated or '
+                    'stored on your device.',
+              ),
+            ],
+            const SizedBox(height: 16),
+            todayAsync.when(
+              loading: () => const SalatCard(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: LoadingView(message: 'Calculating prayer times…'),
+              ),
+              error: (error, _) => SalatCard(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: ErrorView(
+                  title: 'Could not calculate prayer times',
+                  message:
+                      'Something went wrong while calculating today’s times. '
+                      'Your location and settings are safe — try again.',
+                  compact: true,
+                  onRetry: () {
+                    ref.invalidate(todayPrayerDayProvider);
+                    ref.invalidate(tomorrowPrayerDayProvider);
+                    ref.invalidate(yesterdayPrayerDayProvider);
+                  },
+                ),
+              ),
+              data: (day) => _HomeContent(
+                day: day,
+                next: next,
+                now: now,
+                location: location,
+                settings: settings,
+                onOpenMonthly: () => context.push('/times?view=monthly'),
+                onOpenCalculation: () => context.push('/settings/calculation'),
               ),
             ),
-            data: (day) => _HomeContent(
-              day: day,
-              next: next,
-              now: now,
-              location: location,
-              settings: settings,
-              onOpenMonthly: () => context.push('/times?view=monthly'),
-              onOpenCalculation: () => context.push('/settings/calculation'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -208,7 +215,16 @@ class _HomeContent extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (nextInfo != null)
-          NextPrayerCard(next: nextInfo, now: now, use24Hour: settings.use24Hour)
+          NextPrayerCard(
+            next: nextInfo,
+            now: now,
+            use24Hour: settings.use24Hour,
+            dayPrayers: [
+              for (final prayer in Prayer.timetableOrder)
+                if (day.timeFor(prayer) != null)
+                  (prayer: prayer, time: day.timeFor(prayer)!),
+            ],
+          )
         else
           const SalatCard(
             child: InlineNotice(
@@ -243,7 +259,11 @@ class _HomeContent extends ConsumerWidget {
                   color: p.accent.withValues(alpha: p.isDark ? 0.16 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.calculate_outlined, size: 20, color: p.accent),
+                child: Icon(
+                  Icons.calculate_outlined,
+                  size: 20,
+                  color: p.accent,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -305,18 +325,22 @@ class _HomeContent extends ConsumerWidget {
     PrayerCalculationConfig config,
   ) {
     final rows = <Widget>[];
+    var rowIndex = 0;
     for (final prayer in Prayer.timetableOrder) {
       if (prayer == Prayer.sunrise) {
         if (!settings.showSunrise) continue;
         final sunrise = day.sunrise;
         rows.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SunriseInfoRow(
-              time: sunrise,
-              use24Hour: settings.use24Hour,
-              adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
-              passed: sunrise != null && !sunrise.isAfter(now),
+          EntranceFade(
+            index: rowIndex++,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SunriseInfoRow(
+                time: sunrise,
+                use24Hour: settings.use24Hour,
+                adjustmentMinutes: config.adjustments.forPrayer(Prayer.sunrise),
+                passed: sunrise != null && !sunrise.isAfter(now),
+              ),
             ),
           ),
         );
@@ -326,15 +350,18 @@ class _HomeContent extends ConsumerWidget {
       final isNext = next?.prayer == prayer;
       final isPassed = time != null && !time.isAfter(now) && !isNext;
       rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PrayerTimeRow(
-            prayer: prayer,
-            time: time,
-            use24Hour: settings.use24Hour,
-            isNext: isNext,
-            isPassed: isPassed,
-            adjustmentMinutes: config.adjustments.forPrayer(prayer),
+        EntranceFade(
+          index: rowIndex++,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PrayerTimeRow(
+              prayer: prayer,
+              time: time,
+              use24Hour: settings.use24Hour,
+              isNext: isNext,
+              isPassed: isPassed,
+              adjustmentMinutes: config.adjustments.forPrayer(prayer),
+            ),
           ),
         ),
       );

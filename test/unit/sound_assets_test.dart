@@ -78,6 +78,55 @@ void main() {
       }
     });
 
+    test('every adhan voice ships short+full clips on all platforms', () {
+      final pbxproj = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      for (final voice in AdhanVoice.values) {
+        final shortName = voice.shortAsset.split('/').last;
+        final fullName = voice.fullAsset.split('/').last;
+        for (final name in [shortName, fullName]) {
+          final asset = File('assets/sounds/$name');
+          expect(asset.existsSync(), isTrue, reason: name);
+          expect(asset.lengthSync(), greaterThan(50000), reason: name);
+        }
+        // Android raw copies match the bundled assets byte for byte.
+        for (final pair in [
+          (voice.rawShort, shortName),
+          (voice.rawFull, fullName),
+        ]) {
+          final raw = File('android/app/src/main/res/raw/${pair.$1}.mp3');
+          expect(raw.existsSync(), isTrue, reason: pair.$1);
+          expect(
+            raw.readAsBytesSync(),
+            File('assets/sounds/${pair.$2}').readAsBytesSync(),
+            reason: pair.$1,
+          );
+        }
+        // iOS CAF files exist, are CAF containers and are in the project.
+        for (final caf in [voice.iosShort, voice.iosFull]) {
+          final file = File('ios/Runner/$caf');
+          expect(file.existsSync(), isTrue, reason: caf);
+          expect(ascii.decode(file.readAsBytesSync().sublist(0, 4)), 'caff', reason: caf);
+          expect(pbxproj, contains('/* $caf in Resources */'), reason: caf);
+          expect(pbxproj, contains('path = $caf;'), reason: caf);
+        }
+        // Each voice/length gets a distinct Android channel (immutable).
+        expect(voice.channelId(full: false), isNot(voice.channelId(full: true)));
+      }
+      final channels = {
+        for (final voice in AdhanVoice.values) ...[
+          voice.channelId(full: false),
+          voice.channelId(full: true),
+        ],
+      };
+      expect(channels, hasLength(AdhanVoice.values.length * 2));
+      // Android release keep rules name every runtime raw sound.
+      final keep = File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
+      for (final voice in AdhanVoice.values) {
+        expect(keep, contains('@raw/${voice.rawShort}'));
+        expect(keep, contains('@raw/${voice.rawFull}'));
+      }
+    });
+
     test('generator script is kept alongside the other dev tools', () {
       final script = File('tool/build_sounds.py');
       expect(script.existsSync(), isTrue);
@@ -144,6 +193,35 @@ void main() {
         const AppSettings(alertSound: AlertSound.adhanShort).copyWith().alertSound,
         AlertSound.adhanShort,
       );
+    });
+
+    test('AdhanVoice defaults to classic, round-trips and falls back safely', () {
+      expect(AdhanVoice.values.map((v) => v.id).toSet(), {'classic', 'beautiful', 'sabah'});
+      expect(AdhanVoice.fromId('sabah'), AdhanVoice.sabah);
+      expect(AdhanVoice.fromId('nope'), AdhanVoice.classic);
+      expect(AdhanVoice.fromId(null), AdhanVoice.classic);
+      expect(const AppSettings().adhanVoice, AdhanVoice.classic);
+      expect(const AppSettings().toJson()['adhanVoice'], 'classic');
+
+      for (final voice in AdhanVoice.values) {
+        final restored = AppSettings.fromJson(
+          jsonDecode(jsonEncode(AppSettings(adhanVoice: voice).toJson()))
+              as Map<String, dynamic>,
+        );
+        expect(restored.adhanVoice, voice);
+        expect(voice.label, isNotEmpty);
+        expect(voice.description, isNotEmpty);
+      }
+      expect(AppSettings.fromJson({'adhanVoice': 'nope'}).adhanVoice, AdhanVoice.classic);
+      expect(AppSettings.fromJson({'adhanVoice': 3}).adhanVoice, AdhanVoice.classic);
+      expect(
+        const AppSettings().copyWith(adhanVoice: AdhanVoice.beautiful).adhanVoice,
+        AdhanVoice.beautiful,
+      );
+      // Classic keeps the original resource names existing installs use.
+      expect(AdhanVoice.classic.rawShort, kRawSoundAdhanShort);
+      expect(AdhanVoice.classic.rawFull, kRawSoundAdhanFull);
+      expect(AdhanVoice.classic.iosShort, kIosSoundAdhanShort);
     });
 
     test('sound resource name constants match the bundled files', () {

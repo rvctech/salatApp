@@ -32,6 +32,7 @@ abstract interface class NotificationService {
   Future<void> replaceSchedule(
     List<PlannedReminder> reminders, {
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   });
 
   Future<void> cancelAllPending();
@@ -40,6 +41,7 @@ abstract interface class NotificationService {
   Future<bool> showTestNotification({
     required ReminderStyle style,
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   });
 
   /// Opens the system notification settings for this app.
@@ -102,19 +104,28 @@ class LocalNotificationService implements NotificationService {
         enableVibration: true,
       ),
     );
-    await android.createNotificationChannel(
-      const AndroidNotificationChannel(
-        kChannelAdhan,
-        'Prayer reminders — adhan',
-        description:
-            'Prayer reminders that play the short or full adhan recording.',
-        importance: Importance.max,
-        playSound: true,
-        sound: RawResourceAndroidNotificationSound(kRawSoundAdhanFull),
-        enableVibration: true,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
-      ),
-    );
+    // One channel per adhan voice and length: Android channel sound
+    // settings are immutable once created, so switching voice or length
+    // needs its own channel to take effect.
+    for (final voice in AdhanVoice.values) {
+      for (final full in [false, true]) {
+        await android.createNotificationChannel(
+          AndroidNotificationChannel(
+            voice.channelId(full: full),
+            'Prayer reminders — adhan',
+            description:
+                'Prayer reminders that play the ${voice.label} adhan recording.',
+            importance: Importance.max,
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound(
+              full ? voice.rawFull : voice.rawShort,
+            ),
+            enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        );
+      }
+    }
     await android.createNotificationChannel(
       const AndroidNotificationChannel(
         kChannelVibrate,
@@ -222,7 +233,11 @@ class LocalNotificationService implements NotificationService {
     }
   }
 
-  NotificationDetails _detailsFor(ReminderStyle style, AlertSound sound) {
+  NotificationDetails _detailsFor(
+    ReminderStyle style,
+    AlertSound sound,
+    AdhanVoice voice,
+  ) {
     switch (style) {
       case ReminderStyle.sound:
         // Separate channels per sound because Android channel settings are
@@ -231,20 +246,25 @@ class LocalNotificationService implements NotificationService {
         final bool isAdhan = sound != AlertSound.ping;
         final String rawName = switch (sound) {
           AlertSound.ping => kRawSoundPing,
-          AlertSound.adhanShort => kRawSoundAdhanShort,
-          AlertSound.adhanFull => kRawSoundAdhanFull,
+          AlertSound.adhanShort => voice.rawShort,
+          AlertSound.adhanFull => voice.rawFull,
         };
         final String iosName = switch (sound) {
           AlertSound.ping => kIosSoundPing,
-          AlertSound.adhanShort => kIosSoundAdhanShort,
+          AlertSound.adhanShort => voice.iosShort,
           // iOS caps custom notification sounds at 30 seconds, so the full
-          // adhan (1 min 26 s) notifies with the short adhan clip instead of
+          // adhan notifies with the selected voice's short clip instead of
           // falling back to the generic system sound.
-          AlertSound.adhanFull => kIosSoundAdhanShort,
+          AlertSound.adhanFull => voice.iosShort,
+        };
+        final String channelId = switch (sound) {
+          AlertSound.ping => kChannelPing,
+          AlertSound.adhanShort => voice.channelId(full: false),
+          AlertSound.adhanFull => voice.channelId(full: true),
         };
         return NotificationDetails(
           android: AndroidNotificationDetails(
-            isAdhan ? kChannelAdhan : kChannelPing,
+            channelId,
             isAdhan ? 'Prayer reminders — adhan' : 'Prayer reminders — ping',
             channelDescription: isAdhan
                 ? 'Prayer reminders that play the short or full adhan recording.'
@@ -320,6 +340,7 @@ class LocalNotificationService implements NotificationService {
   Future<void> replaceSchedule(
     List<PlannedReminder> reminders, {
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     if (!_initialized) return;
     // Cancel every pending reminder first so a refresh can never duplicate.
@@ -334,7 +355,7 @@ class LocalNotificationService implements NotificationService {
         title: reminder.title,
         body: reminder.body,
         scheduledDate: reminder.scheduledAt,
-        notificationDetails: _detailsFor(reminder.style, sound),
+        notificationDetails: _detailsFor(reminder.style, sound, adhanVoice),
         androidScheduleMode: mode,
         payload: reminder.payload,
       );
@@ -355,6 +376,7 @@ class LocalNotificationService implements NotificationService {
   Future<bool> showTestNotification({
     required ReminderStyle style,
     required AlertSound sound,
+    AdhanVoice adhanVoice = AdhanVoice.classic,
   }) async {
     if (!_initialized) return false;
     try {
@@ -364,7 +386,7 @@ class LocalNotificationService implements NotificationService {
         body:
             'Reminders are working. You will be notified at prayer times '
             'according to your settings.',
-        notificationDetails: _detailsFor(style, sound),
+        notificationDetails: _detailsFor(style, sound, adhanVoice),
       );
       return true;
     } catch (error) {

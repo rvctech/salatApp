@@ -20,7 +20,21 @@ class SalatBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final content = safeArea ? SafeArea(child: child) : child;
+    // Cap content width on wide screens so lists/cards stay readable on
+    // tablets and landscape instead of stretching edge to edge. The
+    // background gradient and glows still fill the whole surface.
+    final capped = LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <= 680) return child;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: child,
+          ),
+        );
+      },
+    );
+    final content = safeArea ? SafeArea(child: capped) : capped;
     return Scaffold(
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: DecoratedBox(

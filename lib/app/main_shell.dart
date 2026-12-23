@@ -4,6 +4,34 @@ import 'package:go_router/go_router.dart';
 import '../core/l10n/app_language.dart';
 import 'theme/app_colors.dart';
 
+/// Exposes the active bottom-bar branch index to the tab screens.
+///
+/// `StatefulShellRoute.indexedStack` keeps hidden branches alive, so a
+/// screen cannot tell from its lifecycle alone that it is off-screen.
+/// Screens that run sensors/audio (the Qibla compass) use this to pause
+/// when their branch is not the visible one. Defaults to the Qibla branch
+/// (1) when absent, so a standalone Qibla screen behaves as visible.
+class ShellBranchScope extends InheritedWidget {
+  const ShellBranchScope({
+    super.key,
+    required this.currentIndex,
+    required super.child,
+  });
+
+  /// Branch index of the Qibla tab (see the route table in `router.dart`).
+  static const int qiblaBranchIndex = 1;
+
+  final int currentIndex;
+
+  static int of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShellBranchScope>()?.currentIndex ??
+      qiblaBranchIndex;
+
+  @override
+  bool updateShouldNotify(ShellBranchScope oldWidget) =>
+      oldWidget.currentIndex != currentIndex;
+}
+
 /// Bottom-navigation shell for the five main sections.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
@@ -60,24 +88,60 @@ class MainShell extends StatelessWidget {
           navigationShell.goBranch(0);
         }
       },
-      child: Scaffold(
-        body: navigationShell,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.navBar,
-            border: Border(top: BorderSide(color: p.border)),
-          ),
-          child: NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            destinations: _destinations(language),
-            onDestinationSelected: (index) {
-              navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              );
-            },
-          ),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final destinations = _destinations(language);
+          void select(int index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
+          final scopedShell = ShellBranchScope(
+            currentIndex: navigationShell.currentIndex,
+            child: navigationShell,
+          );
+          if (constraints.maxWidth >= 900) {
+            return Scaffold(
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: navigationShell.currentIndex,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (final d in destinations)
+                        NavigationRailDestination(
+                          icon: d.icon,
+                          selectedIcon: d.selectedIcon,
+                          label: Text(d.label),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: scopedShell),
+                ],
+              ),
+            );
+          }
+          return Scaffold(
+            body: scopedShell,
+            bottomNavigationBar: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.navBar,
+                border: Border(top: BorderSide(color: p.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: navigationShell.currentIndex,
+                destinations: destinations,
+                // On very narrow screens (e.g. long Arabic labels) only the
+                // selected label is shown to avoid truncation/crowding.
+                labelBehavior: constraints.maxWidth < 360
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: select,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

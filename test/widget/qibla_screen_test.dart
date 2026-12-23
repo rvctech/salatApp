@@ -441,6 +441,63 @@ void main() {
       await disposeApp(tester);
     });
 
+    testWidgets('no ping or vibration while another tab is showing', (tester) async {
+      final compass = FakeCompassService();
+      final app = AppHarnessController(initialRoute: '/qibla', compass: compass);
+      final harness = await app.pump(tester);
+
+      CompassReading reading(double heading) => CompassReading(
+        magneticHeading: heading,
+        trueHeading: heading,
+        accuracy: CompassAccuracyLevel.high,
+      );
+
+      // Aligned on the Qibla tab: one ping + vibration, as before.
+      compass.emit(reading(7));
+      await settle(tester);
+      expect(harness.sound.pingCalls, 1);
+      expect(harness.haptics.qiblaAlignedCalls, 1);
+
+      // Switch to Home. The shell keeps the Qibla branch alive, but the
+      // compass must go silent: turning away and back to the Qibla while
+      // Home is visible must not ping or vibrate.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Home'),
+        ),
+      );
+      await settle(tester);
+      compass.emit(reading(200));
+      await settle(tester);
+      compass.emit(reading(7));
+      await settle(tester);
+      expect(harness.sound.pingCalls, 1);
+      expect(harness.haptics.qiblaAlignedCalls, 1);
+
+      // Back on Qibla: the first aligned reading does not ping immediately
+      // (it was paused, not freshly turned into alignment)...
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Qibla'),
+        ),
+      );
+      await settle(tester);
+      compass.emit(reading(7));
+      await settle(tester);
+      expect(harness.sound.pingCalls, 1);
+
+      // ...but turning clearly away and back while watching pings again.
+      compass.emit(reading(200));
+      await settle(tester);
+      compass.emit(reading(7));
+      await settle(tester);
+      expect(harness.sound.pingCalls, 2);
+      expect(harness.haptics.qiblaAlignedCalls, 2);
+      await disposeApp(tester);
+    });
+
     testWidgets('a low-accuracy compass does not trigger alignment feedback', (tester) async {
       final compass = FakeCompassService();
       final app = AppHarnessController(initialRoute: '/qibla', compass: compass);

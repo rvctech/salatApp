@@ -19,6 +19,10 @@
 		5A1A00012F00000100A1B2C3 /* ping.wav in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000200A1B2C3 /* ping.wav */; };
 		5A1A00012F00000300A1B2C3 /* adhan_full.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000400A1B2C3 /* adhan_full.caf */; };
 		5A1A00012F00000500A1B2C3 /* adhan_short.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000600A1B2C3 /* adhan_short.caf */; };
+		5A1A00012F00000700A1B2C3 /* adhan_beautiful_short.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000800A1B2C3 /* adhan_beautiful_short.caf */; };
+		5A1A00012F00000900A1B2C3 /* adhan_beautiful_full.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000A00A1B2C3 /* adhan_beautiful_full.caf */; };
+		5A1A00012F00000B00A1B2C3 /* adhan_sabah_short.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000C00A1B2C3 /* adhan_sabah_short.caf */; };
+		5A1A00012F00000D00A1B2C3 /* adhan_sabah_full.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A00012F00000E00A1B2C3 /* adhan_sabah_full.caf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +69,10 @@
 		5A1A00012F00000200A1B2C3 /* ping.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ping.wav; sourceTree = "<group>"; };
 		5A1A00012F00000400A1B2C3 /* adhan_full.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_full.caf; sourceTree = "<group>"; };
 		5A1A00012F00000600A1B2C3 /* adhan_short.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_short.caf; sourceTree = "<group>"; };
+		5A1A00012F00000800A1B2C3 /* adhan_beautiful_short.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_beautiful_short.caf; sourceTree = "<group>"; };
+		5A1A00012F00000A00A1B2C3 /* adhan_beautiful_full.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_beautiful_full.caf; sourceTree = "<group>"; };
+		5A1A00012F00000C00A1B2C3 /* adhan_sabah_short.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_sabah_short.caf; sourceTree = "<group>"; };
+		5A1A00012F00000E00A1B2C3 /* adhan_sabah_full.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_sabah_full.caf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -126,6 +134,10 @@
 				5A1A00012F00000200A1B2C3 /* ping.wav */,
 				5A1A00012F00000400A1B2C3 /* adhan_full.caf */,
 				5A1A00012F00000600A1B2C3 /* adhan_short.caf */,
+				5A1A00012F00000800A1B2C3 /* adhan_beautiful_short.caf */,
+				5A1A00012F00000A00A1B2C3 /* adhan_beautiful_full.caf */,
+				5A1A00012F00000C00A1B2C3 /* adhan_sabah_short.caf */,
+				5A1A00012F00000E00A1B2C3 /* adhan_sabah_full.caf */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
@@ -241,6 +253,10 @@
 				5A1A00012F00000100A1B2C3 /* ping.wav in Resources */,
 				5A1A00012F00000300A1B2C3 /* adhan_full.caf in Resources */,
 				5A1A00012F00000500A1B2C3 /* adhan_short.caf in Resources */,
+				5A1A00012F00000700A1B2C3 /* adhan_beautiful_short.caf in Resources */,
+				5A1A00012F00000900A1B2C3 /* adhan_beautiful_full.caf in Resources */,
+				5A1A00012F00000B00A1B2C3 /* adhan_sabah_short.caf in Resources */,
+				5A1A00012F00000D00A1B2C3 /* adhan_sabah_full.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

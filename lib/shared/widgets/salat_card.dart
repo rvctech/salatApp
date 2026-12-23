@@ -1,6 +1,7 @@
 import 'localized_text.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_tokens.dart';
 
 /// Rounded, softly bordered card used across the app (the Flutter equivalent
 /// of the reference site's glass panels).
@@ -13,7 +14,7 @@ class SalatCard extends StatelessWidget {
     this.color,
     this.gradient,
     this.borderColor,
-    this.borderRadius = 24,
+    this.borderRadius = AppRadius.xl,
     this.onTap,
     this.width,
     this.boxShadow,
@@ -39,7 +40,19 @@ class SalatCard extends StatelessWidget {
       gradient: gradient,
       borderRadius: radius,
       border: Border.all(color: borderColor ?? p.border),
-      boxShadow: boxShadow,
+      // Light themes get a whisper of elevation instead of relying on a
+      // border alone; dark themes stay flat as before.
+      boxShadow:
+          boxShadow ??
+          (p.isDark || gradient != null
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ]),
     );
 
     final content = Padding(padding: padding, child: child);

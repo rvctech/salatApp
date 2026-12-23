@@ -1,0 +1,14 @@
+Bundled alert-sound sources (regen-erase with tool/build_sounds.py):
+
+- ping.wav / chime.wav: synthesised in tool/build_sounds.py.
+- adhan_short.mp3 / adhan_full.mp3 ("Classic" voice): trimmed/copied from
+  the reference recording (see tool/build_sounds.py).
+- adhan_beautiful_short.mp3 / adhan_beautiful_full.mp3 ("Beautiful Adhan"
+  voice): "Beautiful adhan.ogg" by Adam-synagda, CC0 1.0, via Wikimedia
+  Commons (https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg),
+  trimmed and loudness-matched to -14 LUFS.
+- adhan_sabah_short.mp3 / adhan_sabah_full.mp3 ("Sabah Fakhry" voice):
+  "Call to prayer by Sabah Fakhry" by Sabah Fakhri, public domain, via
+  Wikimedia Commons
+  (https://commons.wikimedia.org/wiki/File:Call_to_prayer_by_Sabah_Fakhry.mp3),
+  trimmed and loudness-matched to -14 LUFS.

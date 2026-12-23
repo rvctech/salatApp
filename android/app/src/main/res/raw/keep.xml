@@ -8,4 +8,4 @@
   has granted permission. Keep them explicitly.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_salat,@raw/ping,@raw/adhan_short,@raw/adhan_full" />
+    tools:keep="@drawable/ic_stat_salat,@raw/ping,@raw/adhan_short,@raw/adhan_full,@raw/adhan_beautiful_short,@raw/adhan_beautiful_full,@raw/adhan_sabah_short,@raw/adhan_sabah_full" />

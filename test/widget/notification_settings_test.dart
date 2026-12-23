@@ -402,7 +402,7 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('alert sound offers ping, short adhan and full adhan with previews', (tester) async {
+    testWidgets('alert sound combines ping and every voice short/full adhan', (tester) async {
       final notifications = FakeNotificationService();
       final sound = FakeSoundService();
       final app = AppHarnessController(
@@ -416,17 +416,48 @@ void main() {
       final card = key('alert-sound-card');
       await scrollTo(tester, card);
       expect(card, findsOneWidget);
-      for (final option in AlertSound.values) {
-        expect(key('alert-sound-${option.id}'), findsOneWidget, reason: option.id);
-        expect(key('preview-sound-${option.id}'), findsOneWidget, reason: option.id);
+      // One combined list: ping, then short/full for each voice. There is
+      // no separate Adhan voice section any more.
+      expect(key('adhan-voice-card'), findsNothing);
+      expect(find.text('Adhan voice'), findsNothing);
+      for (final rowId in [
+        'alert-sound-ping',
+        'alert-sound-classic-short',
+        'alert-sound-classic-full',
+        'alert-sound-beautiful-short',
+        'alert-sound-beautiful-full',
+        'alert-sound-sabah-short',
+        'alert-sound-sabah-full',
+      ]) {
+        await scrollTo(tester, key(rowId));
+        expect(key(rowId), findsOneWidget, reason: rowId);
+        expect(key('preview-$rowId'), findsOneWidget, reason: rowId);
+        // The voice group header sits just above its short row.
+        final header = switch (rowId) {
+          'alert-sound-classic-short' => 'CLASSIC',
+          'alert-sound-beautiful-short' => 'BEAUTIFUL ADHAN',
+          'alert-sound-sabah-short' => 'SABAH FAKHRY',
+          _ => null,
+        };
+        if (header != null) {
+          expect(find.text(header), findsOneWidget, reason: rowId);
+        }
+        final rowLabel = switch (rowId) {
+          'alert-sound-ping' => 'Ping',
+          'alert-sound-classic-short' => 'Short adhan · Classic',
+          'alert-sound-sabah-full' => 'Full adhan · Sabah Fakhry',
+          _ => null,
+        };
+        if (rowLabel != null) {
+          expect(find.text(rowLabel), findsOneWidget, reason: rowId);
+        }
       }
-      // Labels and descriptions.
-      expect(find.text('Ping'), findsOneWidget);
-      expect(find.text('Short adhan'), findsOneWidget);
-      expect(find.text('Full adhan'), findsOneWidget);
-      expect(find.textContaining('opening takbir only'), findsOneWidget);
-      expect(find.textContaining('complete call to prayer'), findsOneWidget);
-      // Ping is selected by default.
+      // Descriptions (repeated per voice, so at least one is built).
+      expect(find.textContaining('opening takbir only'), findsWidgets);
+      expect(find.textContaining('complete call to prayer'), findsWidgets);
+      // Ping is selected by default; no adhan row is.
+      await scrollToTop(tester);
+      await scrollTo(tester, key('alert-sound-ping'));
       expect(
         find.descendant(
           of: key('alert-sound-ping'),
@@ -434,9 +465,10 @@ void main() {
         ),
         findsOneWidget,
       );
+      await scrollTo(tester, key('alert-sound-classic-full'));
       expect(
         find.descendant(
-          of: key('alert-sound-adhanFull'),
+          of: key('alert-sound-classic-full'),
           matching: find.byIcon(Icons.check_circle_rounded),
         ),
         findsNothing,
@@ -444,46 +476,57 @@ void main() {
       expect(sound.calls, isEmpty);
       expect(notifications.lastAlertSound, AlertSound.ping);
 
-      // Preview buttons play each sound without changing the selection.
-      await tester.tap(key('preview-sound-ping'));
+      // Preview buttons play that exact voice+length without selecting it.
+      await scrollTo(tester, key('preview-alert-sound-ping'));
+      await tester.tap(key('preview-alert-sound-ping'));
       await settle(tester);
       expect(sound.pingCalls, 1);
-      await scrollTo(tester, key('preview-sound-adhanShort'));
-      await tester.tap(key('preview-sound-adhanShort'));
+      await scrollTo(tester, key('preview-alert-sound-classic-short'));
+      await tester.tap(key('preview-alert-sound-classic-short'));
       await settle(tester);
       expect(sound.adhanShortCalls, 1);
-      await scrollTo(tester, key('preview-sound-adhanFull'));
-      await tester.tap(key('preview-sound-adhanFull'));
+      expect(sound.lastAdhanVoice, AdhanVoice.classic);
+      await scrollTo(tester, key('preview-alert-sound-beautiful-full'));
+      await tester.tap(key('preview-alert-sound-beautiful-full'));
       await settle(tester);
       expect(sound.adhanFullCalls, 1);
+      expect(sound.lastAdhanVoice, AdhanVoice.beautiful);
       expect(sound.stopAdhanCalls, 3);
       expect(notifications.lastAlertSound, AlertSound.ping);
 
-      // Choosing the short adhan persists it, previews it and reschedules.
-      await scrollTo(tester, key('alert-sound-adhanShort'));
-      await tester.tap(key('alert-sound-adhanShort'));
+      // Choosing a row persists sound+voice together, previews it and
+      // reschedules with that combination.
+      await scrollTo(tester, key('alert-sound-sabah-short'));
+      await tester.tap(key('alert-sound-sabah-short'));
       await settle(tester);
       expect(storedJson(harness)['alertSound'], 'adhanShort');
+      expect(storedJson(harness)['adhanVoice'], 'sabah');
       expect(sound.adhanShortCalls, 2);
+      expect(sound.lastAdhanVoice, AdhanVoice.sabah);
       expect(notifications.lastAlertSound, AlertSound.adhanShort);
+      expect(notifications.lastAdhanVoice, AdhanVoice.sabah);
       expect(notifications.lastPlan, hasLength(49));
       expect(
         find.descendant(
-          of: key('alert-sound-adhanShort'),
+          of: key('alert-sound-sabah-short'),
           matching: find.byIcon(Icons.check_circle_rounded),
         ),
         findsOneWidget,
       );
 
-      // Choosing the full adhan does the same with the full recording.
-      await scrollTo(tester, key('alert-sound-adhanFull'));
-      await tester.tap(key('alert-sound-adhanFull'));
+      // Choosing full in another voice switches both fields together.
+      await scrollTo(tester, key('alert-sound-classic-full'));
+      await tester.tap(key('alert-sound-classic-full'));
       await settle(tester);
       expect(storedJson(harness)['alertSound'], 'adhanFull');
+      expect(storedJson(harness)['adhanVoice'], 'classic');
       expect(sound.adhanFullCalls, 2);
+      expect(sound.lastAdhanVoice, AdhanVoice.classic);
       expect(notifications.lastAlertSound, AlertSound.adhanFull);
+      expect(notifications.lastAdhanVoice, AdhanVoice.classic);
 
-      // And back to ping.
+      // And back to ping (the chosen voice is remembered for adhan rows).
+      await scrollToTop(tester);
       await scrollTo(tester, key('alert-sound-ping'));
       await tester.tap(key('alert-sound-ping'));
       await settle(tester);
@@ -493,25 +536,38 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('stored alert sound is pre-selected when opening reminder settings', (tester) async {
+    testWidgets('stored alert sound+voice is pre-selected when opening reminder settings', (tester) async {
       final sound = FakeSoundService();
       final app = AppHarnessController(
         initialRoute: '/settings/notifications',
         sound: sound,
-        settings: enabled.copyWith(alertSound: AlertSound.adhanFull),
+        settings: enabled.copyWith(
+          alertSound: AlertSound.adhanFull,
+          adhanVoice: AdhanVoice.sabah,
+        ),
       );
       await app.pump(tester);
 
       await scrollTo(tester, key('alert-sound-card'));
-      final full = key('alert-sound-adhanFull');
-      await scrollTo(tester, full);
+      final sabahFull = key('alert-sound-sabah-full');
+      await scrollTo(tester, sabahFull);
       expect(
-        find.descendant(of: full, matching: find.byIcon(Icons.check_circle_rounded)),
+        find.descendant(of: sabahFull, matching: find.byIcon(Icons.check_circle_rounded)),
         findsOneWidget,
       );
+      await scrollToTop(tester);
+      await scrollTo(tester, key('alert-sound-ping'));
       expect(
         find.descendant(
           of: key('alert-sound-ping'),
+          matching: find.byIcon(Icons.check_circle_rounded),
+        ),
+        findsNothing,
+      );
+      await scrollTo(tester, key('alert-sound-classic-full'));
+      expect(
+        find.descendant(
+          of: key('alert-sound-classic-full'),
           matching: find.byIcon(Icons.check_circle_rounded),
         ),
         findsNothing,

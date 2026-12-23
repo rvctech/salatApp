@@ -61,7 +61,10 @@ class _SalatAppState extends ConsumerState<SalatApp>
     // The scheduler reacts to new settings or a new local date. Because the
     // provider only exposes (settings, date), this listener does not fire
     // every second.
-    ref.listen<NotificationInputs>(notificationInputsProvider, (previous, next) {
+    ref.listen<NotificationInputs>(notificationInputsProvider, (
+      previous,
+      next,
+    ) {
       if (previous != next) _syncReminders();
     });
 
@@ -113,14 +116,14 @@ class _SalatAppState extends ConsumerState<SalatApp>
         themeMode: themeMode,
         routerConfig: router,
         builder: (context, child) {
-          // Keep large accessibility text from overflowing fixed-height rows
-          // while still scaling up meaningfully.
+          // Allow system accessibility text scaling up to 2x; layouts are
+          // built to wrap/scroll rather than clip at large scales.
           final media = MediaQuery.of(context);
           return MediaQuery(
             data: media.copyWith(
               textScaler: media.textScaler.clamp(
                 minScaleFactor: 0.9,
-                maxScaleFactor: 1.3,
+                maxScaleFactor: 2.0,
               ),
             ),
             child: child ?? const SizedBox.shrink(),

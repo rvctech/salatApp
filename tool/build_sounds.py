@@ -4,19 +4,30 @@
                                   alignment ping and the default reminder sound
   assets/sounds/chime.wav         three-note chime (E5 -> A5 -> E6): dhikr
                                   target reached
-  assets/sounds/adhan_short.mp3   the opening takbir only ("Allahu akbar,
-                                  Allahu akbar"), trimmed from the recording
-  assets/sounds/adhan_full.mp3    the complete adhan (1 min 26 s)
-  android/app/src/main/res/raw/   ping.wav, adhan_short.mp3, adhan_full.mp3
-  ios/Runner/                     ping.wav, adhan_short.caf, adhan_full.caf
+  assets/sounds/adhan_short.mp3   classic voice: the opening takbir only
+                                  ("Allahu akbar, Allahu akbar")
+  assets/sounds/adhan_full.mp3    classic voice: the complete adhan (1 min 26 s)
+  assets/sounds/adhan_beautiful_short.mp3 / adhan_beautiful_full.mp3
+                                  "Beautiful Adhan" (CC0, Adam-synagda via
+                                  Wikimedia Commons), trimmed 0.4-17.6 s /
+                                  0.4-82.2 s, loudness-matched to -14 LUFS
+  assets/sounds/adhan_sabah_short.mp3 / adhan_sabah_full.mp3
+                                  "Call to prayer by Sabah Fakhry"
+                                  (public domain, Wikimedia Commons),
+                                  trimmed 2.0-30.8 s / 2.0-158.2 s,
+                                  loudness-matched to -14 LUFS
+  android/app/src/main/res/raw/   ping.wav and the six adhan mp3s above
+  ios/Runner/                     ping.wav and the six adhan clips as CAF
                                   (CAF/IMA4 for iOS notification sounds)
 
 The ping and chime match the reference site's WebAudio tones: sine waves with a
 fast attack and exponential decay, notes 0.28 s (ping) / 0.16 s (chime) apart.
-The adhan recordings come from the reference site's adhan.mp3.
+The classic adhan recording comes from the reference site's adhan.mp3.
 
 Usage:
-  python tool/build_sounds.py [path-to-adhan.mp3]
+  python tool/build_sounds.py [path-to-classic-adhan.mp3] \
+      [--beautiful=<path-to-beautiful-adhan.ogg>] \
+      [--sabah=<path-to-sabah-fakhry.mp3>]
 
 Converting the adhan clips (short trim + CAF export) uses ffmpeg; if the
 imageio_ffmpeg package is installed its bundled binary is used automatically.
@@ -103,7 +114,57 @@ def run_ffmpeg(ffmpeg: str, args: list[str]):
         raise RuntimeError(f"ffmpeg failed: {result.stderr[-400:]}")
 
 
-def build_adhan(source: str):
+def _export_caf(ffmpeg: str, mp3_path: str, caf_name: str):
+    # iOS local-notification sounds must be CAF/AIFF/WAV; IMA4 keeps them small.
+    run_ffmpeg(
+        ffmpeg,
+        [
+            "-i", mp3_path,
+            "-ar", "22050",
+            "-ac", "1",
+            "-codec:a", "adpcm_ima_qt",
+            os.path.join(IOS_RUNNER, caf_name),
+        ],
+    )
+
+
+def build_voice(ffmpeg: str, source: str, stem: str, start: float, end: float, loudness: bool):
+    """Trims one length ("short"/"full") of a voice to assets + raw + CAF."""
+    duration = end - start
+    filters = []
+    if loudness:
+        filters.append("loudnorm=I=-14:TP=-1.5:LRA=11")
+    filters.append("afade=t=in:st=0:d=0.15")
+    filters.append(f"afade=t=out:st={max(0.0, duration - 1.2):.2f}:d=1.2")
+    mp3_path = os.path.join(SOUNDS, f"{stem}.mp3")
+    run_ffmpeg(
+        ffmpeg,
+        [
+            "-i", source,
+            "-ss", str(start),
+            "-to", str(end),
+            "-af", ",".join(filters),
+            "-ac", "1",
+            "-ar", "44100",
+            "-codec:a", "libmp3lame",
+            "-b:a", "96k",
+            mp3_path,
+        ],
+    )
+    shutil.copyfile(mp3_path, os.path.join(RAW, f"{stem}.mp3"))
+    _export_caf(ffmpeg, mp3_path, f"{stem}.caf")
+
+
+# Alternative voices: file stem -> (short start/end, full start/end) in the
+# downloaded source recording. Short = opening takbir phrases, ending in the
+# natural pause that follows them; full = the complete sung adhan.
+ALT_VOICES = {
+    "beautiful": ((0.4, 17.6), (0.4, 82.2)),
+    "sabah": ((2.0, 30.8), (2.0, 158.2)),
+}
+
+
+def build_adhan(source: str, alt_sources: dict[str, str]):
     os.makedirs(SOUNDS, exist_ok=True)
     os.makedirs(RAW, exist_ok=True)
     os.makedirs(IOS_RUNNER, exist_ok=True)
@@ -114,10 +175,10 @@ def build_adhan(source: str):
 
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
-        print("ffmpeg not found: skipping adhan_short and iOS CAF conversions")
+        print("ffmpeg not found: skipping adhan_short, alt voices and CAF conversions")
         return
 
-    # Short adhan: opening takbir only, with a short faded tail.
+    # Classic short adhan: opening takbir only, with a short faded tail.
     short_mp3 = os.path.join(SOUNDS, "adhan_short.mp3")
     run_ffmpeg(
         ffmpeg,
@@ -135,17 +196,18 @@ def build_adhan(source: str):
     )
     shutil.copyfile(short_mp3, os.path.join(RAW, "adhan_short.mp3"))
 
-    # iOS local-notification sounds must be CAF/AIFF/WAV; IMA4 keeps them small.
-    for name, src in (("adhan_full.caf", full_mp3), ("adhan_short.caf", short_mp3)):
-        run_ffmpeg(
-            ffmpeg,
-            [
-                "-i", src,
-                "-ar", "22050",
-                "-ac", "1",
-                "-codec:a", "adpcm_ima_qt",
-                os.path.join(IOS_RUNNER, name),
-            ],
+    _export_caf(ffmpeg, full_mp3, "adhan_full.caf")
+    _export_caf(ffmpeg, short_mp3, "adhan_short.caf")
+
+    for voice, alt_source in alt_sources.items():
+        (short_span, full_span) = ALT_VOICES[voice]
+        build_voice(
+            ffmpeg, alt_source, f"adhan_{voice}_short",
+            short_span[0], short_span[1], loudness=True,
+        )
+        build_voice(
+            ffmpeg, alt_source, f"adhan_{voice}_full",
+            full_span[0], full_span[1], loudness=True,
         )
 
 
@@ -162,8 +224,17 @@ def main():
     write_wav(os.path.join(RAW, "ping.wav"), ping)
     write_wav(os.path.join(IOS_RUNNER, "ping.wav"), ping)
 
+    # Optional positional arg = classic adhan source; alt voices via flags.
+    alt_sources = {}
+    for arg in sys.argv[1:]:
+        if arg.startswith("--beautiful="):
+            alt_sources["beautiful"] = arg.split("=", 1)[1]
+        elif arg.startswith("--sabah="):
+            alt_sources["sabah"] = arg.split("=", 1)[1]
+    alt_sources = {k: v for k, v in alt_sources.items() if os.path.exists(v)}
+
     if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
-        build_adhan(sys.argv[1])
+        build_adhan(sys.argv[1], alt_sources)
 
     for folder in (SOUNDS, RAW, IOS_RUNNER):
         for name in sorted(os.listdir(folder)):
